@@ -1,21 +1,31 @@
 import {
-  COLORS, GRID_SIZE, TRACK_CAP, QUEUE_CAP, SPAWN_COST, SPAWN_COUNT,
-  START_COINS, GIFT_COOLDOWN_MS, LAP_SEC, FIRE_PER_SEC, STITCH_FLY_SEC,
-  IDLE_LAPS_RETURN, MIN_SPACING_RATIO, HANDMADE_COUNT, nextId, setIdSeed, sizeBand,
+  TRACK_CAP, RACK_CAP, UNDO_PER_LEVEL, LAP_SEC, FIRE_PER_SEC, STITCH_FLY_SEC,
+  MIN_SPACING_RATIO, nextId, setIdSeed, packBobbin,
 } from "./config.js";
 import { makeLoopPath } from "./path.js";
-import { buildLevel } from "./levels.js";
+import { buildLevel as defaultBuildLevel } from "./levels.js";
+
+let buildLevel = defaultBuildLevel;
+export function setLevelBuilder(fn) {
+  buildLevel = fn || defaultBuildLevel;
+}
+
+function deepClone(v) {
+  return JSON.parse(JSON.stringify(v));
+}
+
+function sameLink(a, b) {
+  return a && b && a.linkId && a.linkId === b.linkId;
+}
 
 export class Game {
   constructor() {
-    this.coins = START_COINS;
     this.sound = true;
     this.boost = false;
-    this.giftUntil = 0;
     this.levelIndex = 0;
     this.paused = false;
     this.won = false;
-    this.spawnsUsed = 0;
+    this.stuck = false;
     this.startedAt = 0;
     this.elapsed = 0;
     this.events = [];
@@ -23,31 +33,38 @@ export class Game {
     this.layout = null;
     this.fastTravel = false;
     this.posOf = null;
+    this.lapSec = LAP_SEC;
+    this.firePerSec = FIRE_PER_SEC;
     this.resetRuntime();
   }
 
   resetRuntime() {
-    this.grid = Array(GRID_SIZE).fill(null);
+    this.columns = [];
+    this.rack = Array(RACK_CAP).fill(null);
+    this.rackCap = RACK_CAP;
+    this.plusUsed = false;
     this.track = [];
-    this.queue = Array(QUEUE_CAP).fill(null);
     this.stitches = [];
     this.particles = [];
     this.picture = null;
     this.remaining = {};
     this.won = false;
+    this.stuck = false;
     this.winStats = null;
-    this.spawnsUsed = 0;
     this.elapsed = 0;
-    this.recallFx = [];
     this.flights = [];
-    this.gateHold = null;
+    this.gateHold = [];
+    this.pendingReturn = [];
+    this.undosLeft = UNDO_PER_LEVEL;
+    this.undosUsed = 0;
+    this.undoStack = [];
+    this.rackSends = 0;
+    this.rackReturns = 0;
+    this.reveals = [];
   }
 
-  loadLevel(index, { preserveCoins } = {}) {
+  loadLevel(index) {
     this.levelIndex = index;
-    if (!preserveCoins && index === 0 && this.coins < START_COINS) {
-      /* keep coins on later levels */
-    }
     this.resetRuntime();
     const level = buildLevel(index);
     this.level = level;
@@ -60,7 +77,7 @@ export class Game {
     };
     this.remaining = { ...level.counts };
     this.colors = level.colorList.slice();
-    this.grid = level.grid.slice();
+    this.columns = level.columns.map((col) => col.map((b) => ({ ...b })));
     this.startedAt = Date.now();
     this.elapsed = 0;
     this.emit("level");
@@ -75,10 +92,6 @@ export class Game {
     return this.boost ? 2 : 1;
   }
 
-  now() {
-    return Date.now();
-  }
-
   emit(type, data) {
     this.events.push({ type, data, t: this.elapsed });
   }
@@ -89,29 +102,50 @@ export class Game {
     return e;
   }
 
+  trackOccupied() {
+    let n = this.track.length;
+    n += this.gateHold.length;
+    for (const f of this.flights) {
+      if (f.kind === "to-gate") n += (f.group || [f]).length;
+    }
+    n += this.pendingReturn.length;
+    return n;
+  }
+
+  freePlaces() {
+    return Math.max(0, TRACK_CAP - this.trackOccupied());
+  }
+
+  rackUsedCount() {
+    return this.rack.filter(Boolean).length;
+  }
+
+  rackFreeCount() {
+    return this.rackCap - this.rackUsedCount();
+  }
+
   tick(dt) {
-    if (this.won || this.paused || !this.picture || !this.path) return;
+    if (this.won || this.paused || this.stuck || !this.picture || !this.path) return;
     const mul = this.speedMul();
     this.elapsed += dt;
     const realDt = dt * mul;
 
-    this._advanceFlights(dt); // unboosted so the gate path stays readable
+    this._advanceFlights(dt);
     this._tryEnterGate();
     this._moveBobbins(realDt);
     this._tryFire(realDt);
     this._advanceStitches(realDt);
     this._reapEmpty();
-    this._feedQueue();
     this._tryEnterGate();
     this._checkWin();
+    if (!this.won) this._checkStuck();
   }
 
   _minGap() {
     const scale = (this.layout && this.layout.scale) || 1;
-    const bySize = 56 * scale; // a bit over two bobbin radii, close convoy
+    const bySize = 56 * scale;
     const byRatio = this.path ? this.path.total * MIN_SPACING_RATIO : bySize;
     const raw = Math.max(bySize, byRatio * 0.75);
-    // Five bobbins must always fit with slack, or the pack jams in a corner.
     if (this.path) return Math.min(raw, this.path.total / (TRACK_CAP + 0.4));
     return raw;
   }
@@ -126,18 +160,25 @@ export class Game {
       const s = (this.layout && this.layout.scale) || 1;
       return { x: pt.x / s, y: pt.y / s };
     }
-    return { x: 40, y: 300 };
+    if (kind === "rack") return { x: 80 + index * 60, y: 430 };
+    if (kind === "column") return { x: 80 + index * 70, y: 620 };
+    return { x: 0, y: 0 };
   }
 
-  _startFlight(b, start, end, kind, queueIndex = null, slot = null) {
-    const dur = this.fastTravel ? 0 : (kind === "to-gate" ? 0.42 : 0.32);
-    const cx = Math.min(start.x, end.x, 56) - 10;
-    const cy = start.y * 0.35 + end.y * 0.65;
-    this.flights.push({
-      id: b.id, color: b.color, count: b.count,
-      x0: start.x, y0: start.y, x1: end.x, y1: end.y, cx, cy,
-      t: 0, dur, kind, queueIndex, slot,
-    });
+  _startFlight(group, start, end, kind, meta = {}) {
+    const dur = this.fastTravel ? 0 : (kind === "to-gate" || kind === "to-rack" ? 0.42 : 0.32);
+    const cx = (start.x + end.x) / 2;
+    const cy = Math.min(start.y, end.y) - 36;
+    const f = {
+      id: group[0].id,
+      color: group[0].color,
+      count: group[0].count,
+      group: group.map((b) => packBobbin(b)),
+      start, end, cx, cy,
+      t: 0, dur, kind,
+      ...meta,
+    };
+    this.flights.push(f);
     if (dur === 0) {
       this._advanceFlights(0);
       this._tryEnterGate();
@@ -147,11 +188,9 @@ export class Game {
   flightPoint(f) {
     const t = f.dur <= 0 ? 1 : Math.min(1, f.t / f.dur);
     const e = t * t * (3 - 2 * t);
-    const u = 1 - e;
-    return {
-      x: u * u * f.x0 + 2 * u * e * f.cx + e * e * f.x1,
-      y: u * u * f.y0 + 2 * u * e * f.cy + e * e * f.y1,
-    };
+    const x = (1 - e) * (1 - e) * f.start.x + 2 * (1 - e) * e * (f.cx ?? ((f.start.x + f.end.x) / 2)) + e * e * f.end.x;
+    const y = (1 - e) * (1 - e) * f.start.y + 2 * (1 - e) * e * (f.cy ?? ((f.start.y + f.end.y) / 2)) + e * e * f.end.y;
+    return { x, y };
   }
 
   _advanceFlights(dt) {
@@ -160,48 +199,65 @@ export class Game {
     for (const f of this.flights) {
       f.t += dt;
       if (f.t < f.dur) { stay.push(f); continue; }
-      const b = { id: f.id, color: f.color, count: f.count };
+      const group = f.group || [packBobbin(f)];
       if (f.kind === "to-gate") {
-        this.gateHold = b;
-      } else if (f.kind === "to-queue") {
-        if (f.slot) {
-          f.slot.incoming = false;
-          f.slot.id = b.id;
-          f.slot.color = b.color;
-          f.slot.count = b.count;
-        } else if (f.queueIndex != null) {
-          this.queue[f.queueIndex] = b;
-        }
+        this.gateHold.push(...group);
+      } else if (f.kind === "to-rack") {
+        this._seatInRack(group);
       }
     }
     this.flights = stay;
   }
 
-  _gateBusy() {
-    return !!(this.gateHold || this.flights.some((f) => f.kind === "to-gate"));
-  }
-
   _tryEnterGate() {
-    if (!this.gateHold) return;
-    if (this.track.length >= TRACK_CAP) return;
-    if (!this._entryIsClear()) return;
-    this._launchOntoTrack(this.gateHold);
-    this.gateHold = null;
+    if (!this.gateHold.length) return;
+    while (this.gateHold.length) {
+      if (this.track.length >= TRACK_CAP) return;
+      if (!this._entryIsClear()) return;
+      const b = this.gateHold.shift();
+      this._launchOntoTrack(b);
+    }
   }
 
+  _entryIsClear() {
+    if (!this.path) return false;
+    const minGap = this._minGap();
+    const entry = this.path.entryDist;
+    for (const b of this.track) {
+      let d = b.pos - entry;
+      if (d < 0) d += this.path.total;
+      let behind = entry - b.pos;
+      if (behind < 0) behind += this.path.total;
+      if (d < minGap || behind < minGap * 0.35) return false;
+    }
+    return true;
+  }
+
+  _launchOntoTrack(b) {
+    const bob = {
+      id: b.id || nextId(),
+      color: b.color,
+      count: b.count,
+      pos: this.path.entryDist,
+      prevPos: this.path.entryDist,
+      fireCd: 0.05,
+      travelled: 0,
+      lapDone: false,
+      linkId: b.linkId || null,
+    };
+    this.track.push(bob);
+    this.emit("launch", { color: bob.color });
+  }
 
   _moveBobbins(dt) {
     if (!this.path || !this.track.length) return;
-    const speed = this.path.total / LAP_SEC;
+    const speed = this.path.total / this.lapSec;
     const step = speed * dt;
     const minGap = this._minGap();
     const total = this.path.total;
-    const order = this.track.slice().sort((a, b) => a.pos - b.pos);
+    const movers = this.track.filter((b) => !b.lapDone).sort((a, b) => a.pos - b.pos);
+    const order = movers;
     const n = order.length;
-    // Unwrapped dest in the same lap-frame as current pos. The bobbin ahead
-    // of i is always (i+1) in this ring; the last one's ahead is first+total.
-    // Never use a value-based wrap test on equal positions — that lets two
-    // bobbins stack on the same spot and then pass through each other.
     const next = order.map((b) => b.pos + step);
     if (n > 1) {
       for (let pass = 0; pass < n + 2; pass++) {
@@ -213,22 +269,115 @@ export class Game {
         }
       }
     }
-    const returns = [];
+    const finished = [];
     for (let i = 0; i < n; i++) {
       const b = order[i];
+      if (b.lapDone) continue;
       let dest = next[i];
-      if (dest < b.pos) dest = b.pos; // never reverse
-      const crossed = dest >= total - 1e-9 && b.pos < total - 1e-9;
+      if (dest < b.pos) dest = b.pos;
+      const rawTravel = dest - b.pos;
       b.prevPos = b.pos;
-      b.pos = ((dest % total) + total) % total;
-      if (crossed) {
-        if (!b.firedThisLap) b.idleLaps = (b.idleLaps || 0) + 1;
-        else b.idleLaps = 0;
-        b.firedThisLap = false;
-        if (b.idleLaps >= IDLE_LAPS_RETURN && b.count > 0) returns.push(b);
+      if (dest >= total - 1e-9) {
+        b.pos = 0;
+        b.travelled = total;
+        b.lapDone = true;
+        finished.push(b);
+      } else {
+        b.pos = dest;
+        b.travelled = (b.travelled || 0) + rawTravel;
       }
     }
-    for (const b of returns) this._returnBobbin(b);
+    this._handleLapDone(finished);
+  }
+
+  _partnersOnTrack(b) {
+    if (!b.linkId) return [b];
+    return this.track.filter((x) => x.linkId === b.linkId);
+  }
+
+  _handleLapDone(finished) {
+    const seen = new Set();
+    for (const b of finished) {
+      if (seen.has(b.id)) continue;
+      const group = this._partnersOnTrack(b);
+      group.forEach((x) => seen.add(x.id));
+      // Linked: wait until every member has finished the lap or is already empty-and-waiting.
+      const ready = group.every((x) => x.lapDone || x.count <= 0);
+      if (!ready) continue;
+      const allEmpty = group.every((x) => x.count <= 0);
+      if (allEmpty) {
+        for (const x of group) this._popTrack(x);
+        continue;
+      }
+      this._returnGroupToRack(group);
+    }
+  }
+
+  _popTrack(b) {
+    const was = this.track.length;
+    this.track = this.track.filter((x) => x !== b);
+    if (this.track.length < was && this.path) {
+      const pt = this.path.at(b.pos || 0);
+      this.particles.push({ kind: "pop", x: pt.x, y: pt.y, color: b.color, t: 0 });
+      this.emit("pop", { color: b.color });
+    }
+  }
+
+  _returnGroupToRack(group) {
+    for (const b of group) this.track = this.track.filter((x) => x !== b);
+    const packed = group.map((b) => packBobbin(b));
+    if (this.rackFreeCount() < packed.length) {
+      this.pendingReturn.push(...packed);
+      this.stuck = true;
+      this.emit("stuck", { reason: "rack-full-return" });
+      return;
+    }
+    const start = this._pos("gate");
+    // Prefer seating instantly when fastTravel; otherwise fly to rack slots.
+    if (this.fastTravel) {
+      this._seatInRack(packed);
+      return;
+    }
+    const destIndex = this._firstRackEmptyRun(packed.length);
+    const end = this._pos("rack", destIndex < 0 ? 0 : destIndex);
+    this._startFlight(packed, start, end, "to-rack");
+  }
+
+  _firstRackEmptyRun(need) {
+    if (need <= 1) return this.rack.findIndex((s) => !s);
+    for (let i = 0; i <= this.rackCap - need; i++) {
+      let ok = true;
+      for (let k = 0; k < need; k++) if (this.rack[i + k]) { ok = false; break; }
+      if (ok) return i;
+    }
+    return this.rack.findIndex((s) => !s);
+  }
+
+  _seatInRack(group) {
+    const need = group.length;
+    let start = this._firstRackEmptyRun(need);
+    if (start < 0 || this.rackFreeCount() < need) {
+      this.pendingReturn.push(...group);
+      this.stuck = true;
+      this.emit("stuck", { reason: "rack-full-seat" });
+      return;
+    }
+    for (let i = 0; i < need; i++) {
+      // If the run isn't contiguous, pack into any empties.
+      let idx = start + i;
+      if (idx >= this.rackCap || this.rack[idx]) {
+        idx = this.rack.findIndex((s) => !s);
+      }
+      if (idx < 0) {
+        this.pendingReturn.push(...group.slice(i));
+        this.stuck = true;
+        this.emit("stuck", { reason: "rack-full-seat" });
+        return;
+      }
+      this.rack[idx] = group[i];
+    }
+    this.rackReturns += 1;
+    this.emit("return", { n: need });
   }
 
   _pathSamples(fromPos, toPos) {
@@ -245,7 +394,7 @@ export class Game {
 
   _tryFire(dt) {
     if (this.won) return;
-    const interval = 1 / FIRE_PER_SEC;
+    const interval = 1 / this.firePerSec;
     for (const b of this.track) {
       if (b.count <= 0) continue;
       b.fireCd = (b.fireCd || 0) - dt;
@@ -261,19 +410,12 @@ export class Game {
           if (this.picture.reserved[hit.r][hit.c] || this.picture.filled[hit.r][hit.c]) continue;
           this.picture.reserved[hit.r][hit.c] = true;
           b.count -= 1;
-          b.firedThisLap = true;
           b.fireCd += interval;
           const dest = this._cellCenter(hit.c, hit.r);
           this.stitches.push({
             color: b.color,
-            x0: pt.x,
-            y0: pt.y,
-            x1: dest.x,
-            y1: dest.y,
-            r: hit.r,
-            c: hit.c,
-            t: 0,
-            dur: STITCH_FLY_SEC,
+            x0: pt.x, y0: pt.y, x1: dest.x, y1: dest.y,
+            r: hit.r, c: hit.c, t: 0, dur: STITCH_FLY_SEC,
           });
           this.emit("fire", { color: b.color });
           shot = true;
@@ -307,91 +449,19 @@ export class Game {
   }
 
   _reapEmpty() {
-    const stayed = [];
+    const doomed = [];
     for (const b of this.track) {
-      if (b.count <= 0) {
-        const pt = this.path.at(b.pos);
-        this.particles.push({ kind: "pop", x: pt.x, y: pt.y, color: b.color, t: 0 });
-        this.emit("pop", { color: b.color });
-      } else stayed.push(b);
+      if (b.count > 0) continue;
+      if (b.linkId) {
+        const partners = this._partnersOnTrack(b);
+        if (partners.some((p) => p.count > 0)) continue; // stay attached
+        if (!partners.every((p) => p.count <= 0)) continue;
+        for (const p of partners) if (!doomed.includes(p)) doomed.push(p);
+      } else {
+        doomed.push(b);
+      }
     }
-    this.track = stayed;
-  }
-
-  _feedQueue() {
-    if (this.won) return;
-    if (this._gateBusy()) return;
-    if (this.track.length >= TRACK_CAP) return;
-    const b = this.queue[0];
-    if (!b || b.incoming) return;
-    const start = this._pos("queue", 0);
-    this.queue.shift();
-    this.queue.push(null);
-    this._normalizeQueue();
-    const end = this._pos("gate");
-    this._startFlight(b, start, end, "to-gate");
-  }
-
-  _entryIsClear() {
-    if (!this.path) return false;
-    const minGap = this._minGap();
-    const entry = this.path.entryDist;
-    for (const b of this.track) {
-      let d = b.pos - entry;
-      if (d < 0) d += this.path.total;
-      // also distance behind entry
-      let behind = entry - b.pos;
-      if (behind < 0) behind += this.path.total;
-      if (d < minGap || behind < minGap * 0.35) return false;
-    }
-    return true;
-  }
-
-  _launchOntoTrack(b) {
-    const bob = {
-      id: b.id || nextId(),
-      color: b.color,
-      count: b.count,
-      pos: this.path.entryDist,
-      fireCd: 0.05,
-      firedThisLap: false,
-      idleLaps: 0,
-    };
-    this.track.push(bob);
-    this.emit("launch", { color: bob.color });
-  }
-
-  _returnBobbin(b) {
-    this.track = this.track.filter((x) => x !== b);
-    const packed = { id: b.id, color: b.color, count: b.count };
-    const empty = this.grid.findIndex((c) => !c);
-    if (empty >= 0) {
-      this.grid[empty] = packed;
-      this.emit("return", { to: "grid", index: empty, color: packed.color });
-      this.recallFx.push({ index: empty, t: 0 });
-      return;
-    }
-    const qe = this.queue.findIndex((c) => !c);
-    if (qe >= 0) {
-      this.queue[qe] = packed;
-      this.emit("return", { to: "queue", index: qe, color: packed.color });
-      return;
-    }
-    // Swap with first grid bobbin; that bobbin takes the freed track slot.
-    const swapIdx = this.grid.findIndex((c) => c);
-    if (swapIdx >= 0) {
-      const other = this.grid[swapIdx];
-      this.grid[swapIdx] = packed;
-      if (this._entryIsClear() && this.track.length < TRACK_CAP) this._launchOntoTrack(other);
-      else this._enqueue(other);
-      this.emit("return", { to: "grid-swap", index: swapIdx, color: packed.color });
-    }
-  }
-
-  _enqueue(b) {
-    const i = this.queue.findIndex((c) => !c);
-    if (i >= 0) this.queue[i] = b;
-    return i;
+    for (const b of doomed) this._popTrack(b);
   }
 
   _nearestFromSide(pt) {
@@ -436,10 +506,7 @@ export class Game {
 
   _cellCenter(c, r) {
     const L = this.layout;
-    return {
-      x: L.picX + (c + 0.5) * L.cell,
-      y: L.picY + (r + 0.5) * L.cell,
-    };
+    return { x: L.picX + (c + 0.5) * L.cell, y: L.picY + (r + 0.5) * L.cell };
   }
 
   exposedColors() {
@@ -464,151 +531,212 @@ export class Game {
     return Object.keys(this.remaining).filter((k) => this.remaining[k] > 0);
   }
 
-  pickNeededColor(rand = Math.random) {
-    const needed = this.neededColors();
-    if (!needed.length) return "coral";
-    // Weight by remaining count
-    let total = 0;
-    const weights = needed.map((c) => {
-      const w = this.remaining[c] || 1;
-      total += w;
-      return w;
-    });
-    let x = rand() * total;
-    for (let i = 0; i < needed.length; i++) {
-      x -= weights[i];
-      if (x <= 0) return needed[i];
+  /* -------- supply / rack interactions -------- */
+
+  columnTop(col) {
+    const stack = this.columns[col];
+    return stack && stack[0] ? stack[0] : null;
+  }
+
+  groupFromColumn(col) {
+    const top = this.columnTop(col);
+    if (!top) return [];
+    if (!top.linkId) return [{ col, bob: top, source: "column" }];
+    const group = [];
+    for (let c = 0; c < this.columns.length; c++) {
+      const t = this.columnTop(c);
+      if (t && t.linkId === top.linkId) group.push({ col: c, bob: t, source: "column" });
     }
-    return needed[0];
+    return group;
   }
 
-  _placeBobbin(color, count) {
-    const empty = this.grid.findIndex((c) => !c);
-    const bob = { id: nextId(), color, count };
-    if (empty >= 0) {
-      this.grid[empty] = bob;
-      return { ok: true, mode: "place", index: empty, bob };
+  groupFromRack(index) {
+    const b = this.rack[index];
+    if (!b) return [];
+    if (!b.linkId) return [{ index, bob: b, source: "rack" }];
+    const group = [];
+    for (let i = 0; i < this.rackCap; i++) {
+      const t = this.rack[i];
+      if (t && t.linkId === b.linkId) group.push({ index: i, bob: t, source: "rack" });
     }
-    // Auto-merge into same colour if the grid is full
-    const same = this.grid.findIndex((c) => c && c.color === color);
-    if (same >= 0) {
-      this.grid[same].count += count;
-      return { ok: true, mode: "merge", index: same, bob: this.grid[same] };
+    return group;
+  }
+
+  _pushUndo() {
+    this.undoStack.push(this._capture());
+    if (this.undoStack.length > 20) this.undoStack.shift();
+  }
+
+  _revealAfterRemove(col) {
+    const stack = this.columns[col];
+    if (!stack || !stack[0]) return;
+    const next = stack[0];
+    if (next.mystery && !next.revealed) {
+      next.revealed = true;
+      this.reveals.push({ col, id: next.id, t: 0 });
+      this.emit("reveal", { col, color: next.color, id: next.id });
+    } else {
+      next.revealed = true;
     }
-    const qsame = this.queue.findIndex((c) => c && c.color === color);
-    if (qsame >= 0) {
-      this.queue[qsame].count += count;
-      return { ok: true, mode: "merge-queue", index: qsame, bob: this.queue[qsame] };
+  }
+
+  tapColumn(col, fromPos) {
+    if (this.won || this.stuck) return { ok: false, reason: "locked" };
+    const group = this.groupFromColumn(col);
+    if (!group.length) return { ok: false, reason: "empty" };
+    // A linked group only leaves when every member is a current column top.
+    const top = this.columnTop(col);
+    if (top && top.linkId) {
+      let members = 0;
+      for (const stack of this.columns) {
+        for (const b of stack) if (b.linkId === top.linkId) members++;
+      }
+      if (group.length < members) return { ok: false, reason: "link-buried" };
     }
-    return { ok: false };
-  }
-
-  canSpawn() {
-    if (this.won || this.coins < SPAWN_COST) return false;
-    if (this.grid.some((c) => !c)) return true;
-    // can auto-merge into a needed colour already present
-    const need = this.neededColors();
-    return this.grid.some((c) => c && need.includes(c.color));
-  }
-
-  spawn() {
-    if (!this.canSpawn()) return { ok: false };
-    const color = this.pickNeededColor();
-    const res = this._placeBobbin(color, SPAWN_COUNT);
-    if (!res.ok) return { ok: false };
-    this.coins -= SPAWN_COST;
-    this.spawnsUsed += 1;
-    this.emit("spawn", res);
-    return res;
-  }
-
-  canGift() {
-    if (this.won) return false;
-    if (this.now() < this.giftUntil) return false;
-    if (this.grid.some((c) => !c)) return true;
-    const need = this.neededColors();
-    return this.grid.some((c) => c && need.includes(c.color));
-  }
-
-  giftRemainingMs() {
-    return Math.max(0, this.giftUntil - this.now());
-  }
-
-  gift() {
-    if (!this.canGift()) return { ok: false };
-    const color = this.pickNeededColor();
-    const res = this._placeBobbin(color, SPAWN_COUNT);
-    if (!res.ok) return { ok: false };
-    this.giftUntil = this.now() + GIFT_COOLDOWN_MS;
-    this.emit("gift", res);
-    return res;
-  }
-
-  toggleBoost() {
-    this.boost = !this.boost;
-    return this.boost;
-  }
-
-  /* ---- grid interactions ---- */
-  queueOccupancy() {
-    return this.queue.filter((c) => c).length;
-  }
-
-  tapGrid(index, fromPos) {
-    const b = this.grid[index];
-    if (!b || this.won) return { ok: false, reason: "empty" };
-    const start = fromPos || this._pos("grid", index);
-    const queueHasWaiters = this.queueOccupancy() > 0 || this.flights.some((f) => f.kind === "to-queue");
-    const canDirect = this.track.length < TRACK_CAP && !queueHasWaiters && !this._gateBusy();
-    if (canDirect) {
-      this.grid[index] = null;
-      this._startFlight(b, start, this._pos("gate"), "to-gate");
-      this.emit("to-gate", { color: b.color });
-      return { ok: true, reason: "to-gate" };
+    if (this.freePlaces() < group.length) {
+      this.emit("shake", { target: "column", col });
+      return { ok: false, reason: "track-full" };
     }
-    const qi = this.queue.findIndex((c) => !c);
-    if (qi < 0) return { ok: false, reason: "queue-full" };
-    this.grid[index] = null;
-    const placeholder = { id: b.id, color: b.color, count: b.count, incoming: true };
-    this.queue[qi] = placeholder;
-    this._startFlight(b, start, this._pos("queue", qi), "to-queue", qi, placeholder);
-    this.emit("queue", { index: qi });
-    return { ok: true, reason: "queued" };
+    this._pushUndo();
+    const packed = group.map((g) => packBobbin(g.bob));
+    for (const g of group) {
+      this.columns[g.col].shift();
+      this._revealAfterRemove(g.col);
+    }
+    const start = fromPos || this._pos("column", col);
+    this._startFlight(packed, start, this._pos("gate"), "to-gate");
+    this.emit("send", { from: "column", n: packed.length, color: packed[0].color });
+    return { ok: true, reason: "to-gate", n: packed.length };
   }
 
-  dropGrid(from, to) {
-    if (from === to || from < 0 || to < 0 || from >= GRID_SIZE || to >= GRID_SIZE) {
-      return { ok: false, reason: "snap" };
+  tapRack(index, fromPos) {
+    if (this.won || this.stuck) return { ok: false, reason: "locked" };
+    const group = this.groupFromRack(index);
+    if (!group.length) return { ok: false, reason: "empty" };
+    if (this.freePlaces() < group.length) {
+      this.emit("shake", { target: "rack", index });
+      return { ok: false, reason: "track-full" };
     }
-    const a = this.grid[from];
-    const b = this.grid[to];
-    if (!a) return { ok: false, reason: "snap" };
-    if (!b) {
-      this.grid[to] = a;
-      this.grid[from] = null;
-      return { ok: true, reason: "move" };
-    }
-    if (a.color === b.color) {
-      b.count += a.count;
-      this.grid[from] = null;
-      this.emit("merge", { index: to, count: b.count, color: b.color });
-      return { ok: true, reason: "merge", index: to, count: b.count };
-    }
-    return { ok: false, reason: "snap" };
+    this._pushUndo();
+    const packed = group.map((g) => packBobbin(g.bob));
+    for (const g of group) this.rack[g.index] = null;
+    const start = fromPos || this._pos("rack", index);
+    this._startFlight(packed, start, this._pos("gate"), "to-gate");
+    this.rackSends += 1;
+    this.emit("send", { from: "rack", n: packed.length, color: packed[0].color });
+    return { ok: true, reason: "to-gate", n: packed.length };
   }
 
-  _normalizeQueue() {
-    if (!Array.isArray(this.queue)) this.queue = [];
-    while (this.queue.length < QUEUE_CAP) this.queue.push(null);
-    if (this.queue.length > QUEUE_CAP) this.queue.length = QUEUE_CAP;
+  canPlusOne() {
+    return !this.won && !this.stuck && !this.plusUsed;
+  }
+
+  plusOne() {
+    if (!this.canPlusOne()) return { ok: false };
+    this._pushUndo();
+    this.plusUsed = true;
+    this.rackCap = RACK_CAP + 1;
+    while (this.rack.length < this.rackCap) this.rack.push(null);
+    // If a pending return was blocking, try to seat it.
+    if (this.pendingReturn.length && this.rackFreeCount() >= this.pendingReturn.length) {
+      const g = this.pendingReturn.splice(0, this.pendingReturn.length);
+      this._seatInRack(g);
+      if (!this.pendingReturn.length && this.stuck) {
+        this.stuck = false;
+      }
+    }
+    this.emit("plus");
+    return { ok: true };
+  }
+
+  canUndo() {
+    return this.undoStack.length > 0 && (this.stuck || this.undosLeft > 0) && !this.won;
+  }
+
+  undo() {
+    if (!this.undoStack.length || this.won) return { ok: false };
+    // Stuck undo is always available as the escape hatch.
+    if (!this.stuck) {
+      if (this.undosLeft <= 0) return { ok: false };
+      this.undosLeft -= 1;
+      this.undosUsed += 1;
+    } else {
+      // Still counts as used if budget remains, but works even at 0.
+      if (this.undosLeft > 0) {
+        this.undosLeft -= 1;
+        this.undosUsed += 1;
+      }
+    }
+    const snap = this.undoStack.pop();
+    this._restore(snap, { keepUndo: true });
+    this.stuck = false;
+    this.pendingReturn = [];
+    this.emit("undo");
+    return { ok: true };
+  }
+
+  retryLevel() {
+    this.loadLevel(this.levelIndex);
+    this.emit("retry");
+  }
+
+  _idle() {
+    return this.track.length === 0
+      && this.gateHold.length === 0
+      && this.flights.length === 0
+      && this.pendingReturn.length === 0
+      && this.stitches.length === 0;
+  }
+
+  hasHelpfulMove() {
+    if (this.freePlaces() <= 0) return false;
+    const exp = this.exposedColors();
+    for (let c = 0; c < this.columns.length; c++) {
+      const group = this.groupFromColumn(c);
+      if (!group.length) continue;
+      const top = this.columnTop(c);
+      if (top && top.linkId) {
+        let members = 0;
+        for (const stack of this.columns) for (const b of stack) if (b.linkId === top.linkId) members++;
+        if (group.length < members) continue;
+        if (group.length > this.freePlaces()) continue;
+      }
+      if (group.some((g) => exp.has(g.bob.color))) return true;
+    }
+    for (let i = 0; i < this.rackCap; i++) {
+      const group = this.groupFromRack(i);
+      if (!group.length) continue;
+      if (group.length > this.freePlaces()) continue;
+      if (group.some((g) => exp.has(g.bob.color))) return true;
+    }
+    // A reveal is helpful only if the rack can park a wasted lap.
+    if (this.rackFreeCount() > 0) {
+      for (const col of this.columns) {
+        if (col.length > 1) return true;
+      }
+    }
+    return false;
+  }
+
+  _checkStuck() {
+    if (this.stuck || this.won) return;
+    if (!this._idle()) return;
+    const rackFull = this.rackFreeCount() <= 0;
+    if (rackFull && !this.hasHelpfulMove()) {
+      this.stuck = true;
+      this.emit("stuck", { reason: "no-move" });
+      return;
+    }
+    if (rackFull && !this.hasHelpfulMove()) {
+      this.stuck = true;
+      this.emit("stuck", { reason: "rack-full-idle" });
+    }
   }
 
   _checkWin() {
     if (this.won) return;
     const left = Object.values(this.remaining).reduce((a, b) => a + b, 0);
     if (left > 0) return;
-    // Settle any in-flight stitches instantly, then freeze the track.
-    // Firing must not continue under the Level Complete overlay.
     for (const st of this.stitches) {
       if (!this.picture.filled[st.r][st.c] && this.picture.color[st.r][st.c] === st.color) {
         this.picture.filled[st.r][st.c] = true;
@@ -618,120 +746,147 @@ export class Game {
     }
     this.stitches = [];
     this.flights = [];
-    this.gateHold = null;
+    this.gateHold = [];
+    this.pendingReturn = [];
+    this.stuck = false;
     this.won = true;
     const time = this.elapsed;
-    const spawns = this.spawnsUsed;
     let stars = 1;
-    if (spawns <= 2 && time < 90) stars = 3;
-    else if (spawns <= 5 && time < 180) stars = 2;
-    const coinWin = 400 + Math.max(0, 3 - stars) * 0 + Math.round(Math.max(0, 200 - spawns * 40)) + (stars === 3 ? 200 : stars === 2 ? 80 : 0);
-    this.coins += coinWin;
-    this.winStats = { stars, coins: coinWin, time, spawns, level: this.levelIndex };
+    if (this.undosUsed === 0 && this.rackSends <= 2) stars = 3;
+    else if (this.undosUsed <= 2 && this.rackSends <= 5) stars = 2;
+    this.winStats = {
+      stars,
+      time,
+      undos: this.undosUsed,
+      rackSends: this.rackSends,
+      rackReturns: this.rackReturns,
+      level: this.levelIndex,
+    };
     this.emit("win", this.winStats);
   }
 
   nextLevel() {
-    this.loadLevel(this.levelIndex + 1, { preserveCoins: true });
+    this.loadLevel(this.levelIndex + 1);
   }
 
-  allFilled() {
-    return this.picture && Object.values(this.remaining).every((n) => n <= 0);
+  toggleBoost() {
+    this.boost = !this.boost;
+    return this.boost;
   }
 
   _flushFlights() {
     for (const f of this.flights) {
-      const b = { id: f.id, color: f.color, count: f.count };
-      if (f.kind === "to-gate") this.gateHold = this.gateHold || b;
-      else if (f.kind === "to-queue") {
-        if (f.slot) { f.slot.incoming = false; Object.assign(f.slot, b); }
-        else if (f.queueIndex != null) this.queue[f.queueIndex] = b;
-      }
+      const group = f.group || [packBobbin(f)];
+      if (f.kind === "to-gate") this.gateHold.push(...group);
+      else if (f.kind === "to-rack") this._seatInRack(group);
     }
     this.flights = [];
     this._tryEnterGate();
-    if (this.gateHold) {
-      const b = this.gateHold;
-      this.gateHold = null;
-      if (this.track.length < TRACK_CAP) this._launchOntoTrack(b);
-      else {
-        const qi = this.queue.findIndex((c) => !c);
-        if (qi >= 0) this.queue[qi] = b;
-      }
-    }
   }
 
-  serialize() {
-    this._flushFlights();
+  _capture() {
     return {
-      coins: this.coins,
-      sound: this.sound,
-      boost: this.boost,
-      giftUntil: this.giftUntil,
-      levelIndex: this.levelIndex,
-      won: this.won,
-      winStats: this.winStats,
-      spawnsUsed: this.spawnsUsed,
-      elapsed: this.elapsed,
-      startedAt: this.startedAt,
-      grid: this.grid,
-      track: this.track,
-      queue: this.queue,
-      remaining: this.remaining,
-      colors: this.colors,
+      columns: deepClone(this.columns),
+      rack: deepClone(this.rack),
+      rackCap: this.rackCap,
+      plusUsed: this.plusUsed,
+      track: deepClone(this.track),
+      remaining: { ...this.remaining },
+      colors: this.colors && this.colors.slice(),
       picture: this.picture
         ? {
             w: this.picture.w,
             h: this.picture.h,
-            color: this.picture.color,
-            filled: this.picture.filled,
+            color: deepClone(this.picture.color),
+            filled: deepClone(this.picture.filled),
           }
         : null,
+      gateHold: deepClone(this.gateHold),
+      pendingReturn: deepClone(this.pendingReturn),
+      won: this.won,
+      stuck: this.stuck,
+      winStats: this.winStats ? { ...this.winStats } : null,
+      elapsed: this.elapsed,
+      startedAt: this.startedAt,
+      rackSends: this.rackSends,
+      rackReturns: this.rackReturns,
+      undosLeft: this.undosLeft,
+      undosUsed: this.undosUsed,
+      levelIndex: this.levelIndex,
       levelName: this.level && this.level.name,
-      idSeed: nextId() + 100,
+      boost: this.boost,
+      sound: this.sound,
     };
+  }
+
+  _restore(data, { keepUndo } = {}) {
+    this.columns = deepClone(data.columns || []);
+    this.rackCap = data.rackCap || RACK_CAP;
+    this.rack = deepClone(data.rack || []);
+    while (this.rack.length < this.rackCap) this.rack.push(null);
+    if (this.rack.length > this.rackCap) this.rack.length = this.rackCap;
+    this.plusUsed = !!data.plusUsed;
+    this.track = deepClone(data.track || []);
+    this.gateHold = deepClone(data.gateHold || []);
+    this.pendingReturn = deepClone(data.pendingReturn || []);
+    this.flights = [];
+    this.stitches = [];
+    this.particles = [];
+    this.reveals = [];
+    if (data.picture) {
+      this.picture = {
+        w: data.picture.w,
+        h: data.picture.h,
+        color: deepClone(data.picture.color),
+        filled: deepClone(data.picture.filled),
+        reserved: data.picture.color.map((row) => row.map(() => false)),
+      };
+    }
+    this.remaining = { ...(data.remaining || {}) };
+    this.colors = data.colors || this.neededColors();
+    this.won = !!data.won;
+    this.stuck = !!data.stuck;
+    this.winStats = data.winStats || null;
+    this.elapsed = data.elapsed || 0;
+    this.startedAt = data.startedAt || Date.now();
+    this.rackSends = data.rackSends || 0;
+    this.rackReturns = data.rackReturns || 0;
+    if (!keepUndo) {
+      this.undosLeft = data.undosLeft ?? UNDO_PER_LEVEL;
+      this.undosUsed = data.undosUsed || 0;
+      this.undoStack = [];
+    }
+    this.levelIndex = data.levelIndex || this.levelIndex;
+    this.level = this.level || { name: data.levelName || `Level ${this.levelIndex + 1}` };
+    if (data.levelName) this.level.name = data.levelName;
+    this.boost = !!data.boost;
+    this.sound = data.sound !== false;
+  }
+
+  serialize() {
+    this._flushFlights();
+    const data = this._capture();
+    data.idSeed = nextId() + 100;
+    return data;
   }
 
   deserialize(data) {
     if (!data) return false;
-    this.coins = data.coins ?? START_COINS;
     this.sound = data.sound !== false;
     this.boost = !!data.boost;
-    this.giftUntil = data.giftUntil || 0;
     this.levelIndex = data.levelIndex || 0;
     if (data.idSeed) setIdSeed(data.idSeed);
-    if (data.picture && data.grid) {
+    if (data.picture && data.columns) {
       this.resetRuntime();
-      this.level = { name: data.levelName || `Level ${this.levelIndex + 1}`, w: data.picture.w, h: data.picture.h };
-      this.picture = {
-        w: data.picture.w,
-        h: data.picture.h,
-        color: data.picture.color,
-        filled: data.picture.filled,
-        reserved: data.picture.color.map((row) => row.map(() => false)),
-      };
-      this.remaining = data.remaining || {};
-      this.colors = data.colors || this.neededColors();
-      this.grid = data.grid;
-      this.track = data.track || [];
-      this.queue = data.queue || Array(QUEUE_CAP).fill(null);
-      this._normalizeQueue();
-      this.won = !!data.won;
-      this.winStats = data.winStats || null;
-      this.spawnsUsed = data.spawnsUsed || 0;
-      this.elapsed = data.elapsed || 0;
-      this.startedAt = data.startedAt || Date.now();
+      this._restore(data);
       return true;
     }
-    this.loadLevel(this.levelIndex, { preserveCoins: true });
+    this.loadLevel(this.levelIndex);
     return true;
   }
 }
 
 export function computeLayout(canvasW, canvasH, picW, picH) {
-  // Layout is computed in canvas backing pixels. `scale` maps 1 CSS px of the
-  // 390-wide game frame onto backing pixels so spools, pads and the rail
-  // stroke stay the same visual size as the DOM bobbins.
   const scale = canvasW / 390;
   const meterW = 44 * scale;
   const padL = 8 * scale;
@@ -747,8 +902,6 @@ export function computeLayout(canvasW, canvasH, picW, picH) {
     r: 0,
   };
   loop.r = Math.min(44 * scale, loop.w * 0.16, loop.h * 0.16);
-  // Picture must sit fully inside the straight rails; otherwise corner
-  // pixels never line up with a firing side and the level can stall.
   const innerPad = Math.max(trackStroke / 2 + 10 * scale, loop.r + 6 * scale);
   const innerW = loop.w - innerPad * 2;
   const innerH = loop.h - innerPad * 2;

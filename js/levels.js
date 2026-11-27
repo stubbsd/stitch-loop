@@ -1,4 +1,5 @@
-import { mulberry32, nextId, GRID_SIZE } from "./config.js";
+import { mulberry32, nextId } from "./config.js";
+import { packColumns, verifyColumns } from "./supply.js";
 
 export const KEY = { R: "coral", C: "cream", M: "mint", P: "peach", G: "gold", V: "violet", S: "sky", U: "rust" };
 export const LETTER = Object.fromEntries(Object.entries(KEY).map(([k, v]) => [v, k]));
@@ -758,62 +759,6 @@ export function splitSupply(total, rng, maxPieces) {
   return pieces;
 }
 
-export function prefillFromCounts(counts, rng) {
-  const colorList = Object.keys(counts);
-  const bobbins = [];
-  // Cover pixel counts + 5–15% surplus
-  for (const color of colorList) {
-    const need = counts[color];
-    const surplus = Math.max(1, Math.ceil(need * (0.05 + rng() * 0.10)));
-    const total = need + surplus;
-    const maxPieces = Math.max(1, 8 - colorList.length);
-    const parts = splitSupply(total, rng, maxPieces);
-    for (const n of parts) bobbins.push({ id: nextId(), color, count: n });
-  }
-  // Fit into 12 bobbins (3 empty on a 15-cell grid)
-  while (bobbins.length > 12) {
-    // merge the two smallest of the same colour
-    let best = null;
-    for (let i = 0; i < bobbins.length; i++) {
-      for (let j = i + 1; j < bobbins.length; j++) {
-        if (bobbins[i].color !== bobbins[j].color) continue;
-        const score = bobbins[i].count + bobbins[j].count;
-        if (!best || score < best.score) best = { i, j, score };
-      }
-    }
-    if (!best) {
-      // different colours: just drop the merge path and combine last two of most frequent color? keep all by merging any same
-      break;
-    }
-    bobbins[best.i].count += bobbins[best.j].count;
-    bobbins.splice(best.j, 1);
-  }
-  // If we still have more than 12 (shouldn't), cap by merging anything same-colour else keep 12 largest and add remainder to a same colour.
-  if (bobbins.length > 12) {
-    bobbins.sort((a, b) => b.count - a.count);
-    const extra = bobbins.splice(12);
-    for (const e of extra) {
-      const same = bobbins.find((b) => b.color === e.color);
-      if (same) same.count += e.count;
-      else bobbins[bobbins.length - 1].count += e.count; // last resort, still leave the thread in play? Don't mis-colour.
-    }
-  }
-  // Target ~12 prefilled (3 empty cells) by splitting the largest spools.
-  while (bobbins.length < 12) {
-    bobbins.sort((a, b) => b.count - a.count);
-    const big = bobbins[0];
-    if (!big || big.count < 10) break;
-    const half = Math.floor(big.count / 2);
-    if (half < 4) break;
-    big.count -= half;
-    bobbins.push({ id: nextId(), color: big.color, count: half });
-  }
-  const cells = Array(GRID_SIZE).fill(null);
-  const slots = shuffle([...Array(GRID_SIZE).keys()], rng);
-  for (let i = 0; i < bobbins.length; i++) cells[slots[i]] = bobbins[i];
-  return cells;
-}
-
 /* ---------------- procedural pictures ---------------- */
 
 function blank(w, h) {
@@ -853,7 +798,7 @@ const PROC_PAL = ["R", "C", "M", "P", "G", "V", "S", "U"];
 export function generateProcedural(index, rng) {
   const after = index - 30;
   const size = Math.min(28, 16 + Math.floor(after / 4));
-  const nCol = Math.min(6, 2 + Math.floor(after / 6));
+  const nCol = Math.min(5, 2 + Math.floor(after / 8));
   const colors = [];
   const used = new Set();
   // Prefer a spread-out hue set so neighbouring colours stay easy to tell apart.
@@ -965,7 +910,7 @@ export function buildLevel(index, seed) {
     spec = generateProcedural(index, rng);
   }
   const parsed = parseRows(spec.rows);
-  const grid = prefillFromCounts(parsed.counts, rng);
+  const columns = packColumns(parsed, index, rng);
   return {
     index,
     name: spec.name,
@@ -974,21 +919,12 @@ export function buildLevel(index, seed) {
     pixels: parsed.pixels,
     counts: parsed.counts,
     colorList: parsed.colorList,
-    grid,
+    columns,
     seed: s,
     procedural: index >= HANDMADE.length,
   };
 }
 
 export function verifySupply(level) {
-  const supplied = {};
-  for (const b of level.grid) {
-    if (!b) continue;
-    supplied[b.color] = (supplied[b.color] || 0) + b.count;
-  }
-  const ok = {};
-  for (const [c, n] of Object.entries(level.counts)) {
-    ok[c] = (supplied[c] || 0) >= n;
-  }
-  return { supplied, ok, all: Object.values(ok).every(Boolean) };
+  return verifyColumns(level.columns, level.counts);
 }

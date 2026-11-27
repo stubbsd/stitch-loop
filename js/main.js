@@ -1,9 +1,10 @@
-import { Game, computeLayout } from "./engine.js";
+import { Game, computeLayout, setLevelBuilder } from "./engine.js";
+import { buildSolvableLevel } from "./solver.js";
+setLevelBuilder(buildSolvableLevel);
 import { loadSave, writeSave, clearSave } from "./storage.js";
-import { START_COINS } from "./config.js";
-import { setSoundEnabled, stitchTick, mergePop, whoosh, winChime } from "./audio.js";
+import { setSoundEnabled, stitchTick, whoosh, winChime, shakeClick } from "./audio.js";
 import { resizeCanvas, drawFrame } from "./render.js";
-import { fitGame, bindUI, renderChrome, flashMerge, shakeQueue, attachPositions, renderFlights } from "./ui.js";
+import { fitGame, bindUI, renderChrome, shakeEl, attachPositions, renderFlights } from "./ui.js";
 
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
@@ -21,8 +22,8 @@ function persist() {
   writeSave(game.serialize());
 }
 
-function startLevel(index, { fromSave } = {}) {
-  if (!fromSave) game.loadLevel(index, { preserveCoins: index !== 0 });
+function startLevel(index) {
+  game.loadLevel(index);
   layoutNow();
   renderChrome(game);
   persist();
@@ -30,9 +31,7 @@ function startLevel(index, { fromSave } = {}) {
 
 function resetProgress() {
   clearSave();
-  game.coins = START_COINS;
   game.boost = false;
-  game.giftUntil = 0;
   game.sound = true;
   setSoundEnabled(true);
   startLevel(0);
@@ -56,8 +55,6 @@ bindUI(game, {
     persist();
   },
   onReset: resetProgress,
-  flashMerge,
-  shakeQueue,
 });
 
 ["resize", "load"].forEach((ev) => window.addEventListener(ev, () => { layoutNow(); renderChrome(game); }));
@@ -77,16 +74,15 @@ function loop(now) {
   let dirty = false;
   for (const e of ev) {
     if (e.type === "fire") stitchTick();
-    else if (e.type === "merge") mergePop();
-    else if (e.type === "launch" || e.type === "spawn" || e.type === "gift") whoosh();
+    else if (e.type === "send" || e.type === "plus" || e.type === "launch") whoosh();
     else if (e.type === "win") { winChime(); dirty = true; }
-    else if (e.type === "pop" || e.type === "return" || e.type === "level") dirty = true;
+    else if (e.type === "stuck") { shakeClick(); dirty = true; }
+    else if (e.type === "pop" || e.type === "return" || e.type === "level" || e.type === "reveal" || e.type === "undo" || e.type === "retry") dirty = true;
+    else if (e.type === "shake") dirty = true;
   }
-  if (dirty || ev.some((e) => e.type === "fire" || e.type === "queue")) renderChrome(game);
-  // Always refresh chrome counters at a modest rate
+  if (dirty || ev.some((e) => e.type === "fire" || e.type === "return")) renderChrome(game);
   if ((game.elapsed * 8 | 0) !== ((game.elapsed - dt) * 8 | 0)) renderChrome(game);
 
-  // Keep canvas backing in sync if flex layout settled after first paint.
   const wrap = canvas.parentElement;
   if (wrap) {
     const dpr = Math.min(2.5, window.devicePixelRatio || 1);
@@ -108,7 +104,6 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
-/* ---- Playwright / debug hook ---- */
 window.StitchLoop = {
   game,
   persist,
@@ -122,41 +117,39 @@ window.StitchLoop = {
   jumpTo(index) {
     startLevel(index);
   },
-  skipGiftCooldown() {
-    game.giftUntil = 0;
-    renderChrome(game);
-  },
-  forceCoins(n) {
-    game.coins = n;
-    renderChrome(game);
-  },
   state() {
     return {
       level: game.levelIndex,
       name: game.level && game.level.name,
-      coins: game.coins,
       boost: game.boost,
       sound: game.sound,
       won: game.won,
+      stuck: game.stuck,
       winStats: game.winStats,
       remaining: { ...game.remaining },
-      grid: game.grid.map((b) => (b ? { color: b.color, count: b.count, id: b.id } : null)),
-      track: game.track.map((b) => ({ color: b.color, count: b.count, pos: b.pos, id: b.id })),
-      queue: game.queue.map((b) => (b ? { color: b.color, count: b.count, id: b.id } : null)),
-      filled: game.picture
-        ? game.picture.filled.flat().filter(Boolean).length
-        : 0,
-      total: game.picture
-        ? game.picture.color.flat().filter(Boolean).length
-        : 0,
-      giftMs: game.giftRemainingMs(),
+      columns: (game.columns || []).map((col) => col.map((b) => ({
+        color: b.color, count: b.count, id: b.id, linkId: b.linkId || null,
+        mystery: !!b.mystery, revealed: !!b.revealed,
+      }))),
+      rack: game.rack.map((b) => (b ? { color: b.color, count: b.count, id: b.id, linkId: b.linkId || null } : null)),
+      rackCap: game.rackCap,
+      plusUsed: game.plusUsed,
+      track: game.track.map((b) => ({ color: b.color, count: b.count, pos: b.pos, id: b.id, linkId: b.linkId || null, lapDone: !!b.lapDone })),
+      free: game.freePlaces(),
+      occupied: game.trackOccupied(),
+      filled: game.picture ? game.picture.filled.flat().filter(Boolean).length : 0,
+      total: game.picture ? game.picture.color.flat().filter(Boolean).length : 0,
+      undosLeft: game.undosLeft,
+      undosUsed: game.undosUsed,
+      rackSends: game.rackSends,
       procedural: !!(game.level && game.level.procedural),
     };
   },
-  deploy(index) { return game.tapGrid(index); },
-  merge(from, to) { return game.dropGrid(from, to); },
-  spawn() { return game.spawn(); },
-  gift() { return game.gift(); },
+  tapColumn(i) { return game.tapColumn(i, game.posOf ? game.posOf("column", i) : null); },
+  tapRack(i) { return game.tapRack(i, game.posOf ? game.posOf("rack", i) : null); },
+  plusOne() { return game.plusOne(); },
+  undo() { return game.undo(); },
+  retry() { game.retryLevel(); layoutNow(); renderChrome(game); persist(); },
   next() { game.nextLevel(); layoutNow(); renderChrome(game); persist(); },
 };
 

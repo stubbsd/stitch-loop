@@ -129,10 +129,10 @@ function drawTrack(ctx, game) {
 
 function drawMeter(ctx, game) {
   const { loop, meterW, scale: s } = game.layout;
-  const n = game.track.length;
   const cap = 5;
-  const h = 92 * s;
-  const w = 26 * s;
+  const free = game.freePlaces();
+  const h = 108 * s;
+  const w = 28 * s;
   const x = Math.max(6 * s, loop.x - meterW + 2 * s);
   const y = loop.y + loop.h - h - 6 * s;
   roundRect(ctx, x, y, w, h, 8);
@@ -142,11 +142,21 @@ function drawMeter(ctx, game) {
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  const inner = h - 30 * s;
-  const filled = (n / cap) * inner;
-  const bx = x + 4 * s, by = y + 24 * s + (inner - filled), bw = w - 8 * s;
-  if (n > 0) {
-    const g = ctx.createLinearGradient(0, by, 0, by + filled);
+  ctx.fillStyle = "#9AABC8";
+  ctx.font = `700 ${Math.max(8, 8.5 * s)}px Fredoka, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("FREE", x + w / 2, y + 11 * s);
+
+  const inner = h - 42 * s;
+  const filled = (free / cap) * inner;
+  const bx = x + 4 * s, by = y + 22 * s + (inner - filled), bw = w - 8 * s;
+  // empty trough
+  roundRect(ctx, bx, y + 22 * s, bw, inner, 4 * s);
+  ctx.fillStyle = "#0A1020";
+  ctx.fill();
+  if (free > 0) {
+    const g = ctx.createLinearGradient(0, by, 0, by + Math.max(4 * s, filled));
     g.addColorStop(0, "#6AE0FF");
     g.addColorStop(1, "#3D8AFF");
     roundRect(ctx, bx, by, bw, Math.max(4 * s, filled), 4 * s);
@@ -155,9 +165,7 @@ function drawMeter(ctx, game) {
   }
   ctx.fillStyle = "#E8EEF8";
   ctx.font = `600 ${Math.max(10, 11 * s)}px Fredoka, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(`${n}/${cap}`, x + w / 2, y + 13 * s);
+  ctx.fillText(`${free}/${cap}`, x + w / 2, y + h - 12 * s);
 }
 
 function drawPicture(ctx, game, t) {
@@ -262,9 +270,32 @@ function drawStitches(ctx, game) {
 function drawTrackBobbins(ctx, game) {
   if (!game.path) return;
   const scale = game.layout.scale || 1;
+  // Link bars first so bobbins sit on top
+  const byLink = new Map();
+  for (const b of game.track) {
+    if (!b.linkId) continue;
+    if (!byLink.has(b.linkId)) byLink.set(b.linkId, []);
+    byLink.get(b.linkId).push(b);
+  }
+  ctx.save();
+  for (const group of byLink.values()) {
+    if (group.length < 2) continue;
+    const pts = group.map((b) => game.path.at(b.pos));
+    ctx.strokeStyle = "#FF8A3A";
+    ctx.lineWidth = 5 * scale;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.stroke();
+    ctx.strokeStyle = "#FFE08A";
+    ctx.lineWidth = 2 * scale;
+    ctx.stroke();
+  }
+  ctx.restore();
   for (const b of game.track) {
     const pt = game.path.at(b.pos);
-    drawBobbin(ctx, pt.x, pt.y, b.color, b.count, scale);
+    drawBobbin(ctx, pt.x, pt.y, b.color, b.count, scale, 0, { empty: b.count <= 0 });
   }
 }
 
@@ -412,13 +443,17 @@ function roundRect(ctx, x, y, w, h, r) {
 
 export function bobbinHTML(bob, extraClass = "") {
   if (!bob) return "";
+  const revealed = !bob.mystery || bob.revealed;
   const band = sizeBand(bob.count);
-  const cls = `bobbin s${band} ${bob.color} ${extraClass}`.trim();
-  return `<div class="${cls}" data-id="${bob.id}">
+  const colorCls = revealed ? bob.color : "mystery";
+  const cls = `bobbin s${band} ${colorCls} ${extraClass}`.trim();
+  const label = revealed ? bob.count : "?";
+  const link = bob.linkId ? ` data-link="${bob.linkId}"` : "";
+  return `<div class="${cls}" data-id="${bob.id}"${link}>
     <div class="flange"></div>
     <div class="spool"></div>
     <div class="core"></div>
     <div class="hole"></div>
-    <div class="count">${bob.count}</div>
+    <div class="count">${label}</div>
   </div>`;
 }

@@ -29,38 +29,27 @@
       <div id="stage-wrap">
         <canvas id="stage" width="780" height="720"></canvas>
       </div>
-      <div id="queue-wrap">
-        <div class="queue-arrow" aria-hidden="true">
-          <svg width="22" height="26" viewBox="0 0 22 30">
-            <path d="M11 28 V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M4 14 L11 4 L18 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div id="queue"></div>
-      </div>
-      <div id="board">
-        <div id="grid"></div>
-        <button id="btn-gift" class="reward-btn" type="button" aria-label="Free bobbin">
+      <div id="rack-wrap">
+        <div class="rack-label">RACK</div>
+        <div id="rack"></div>
+        <button id="btn-plus" class="reward-btn" type="button" aria-label="Free extra rack slot">
           <span class="free-tag">FREE</span>
-          <svg width="28" height="28" viewBox="0 0 32 32">
-            <rect x="5" y="14" width="22" height="14" rx="2.5" fill="#2DFF8E"/>
-            <rect x="5" y="14" width="22" height="5" fill="#8AFFC0"/>
-            <rect x="14.2" y="14" width="3.6" height="14" fill="#0E6A3A"/>
-            <rect x="4.5" y="11" width="23" height="4.2" rx="1.2" fill="#FFE08A"/>
-            <path d="M16 11 c0-4 4.8-6.2 7-3.2 1.4 1.8-0.2 3.6-3.2 3.2 M16 11 c0-4-4.8-6.2-7-3.2 -1.4 1.8 0.2 3.6 3.2 3.2" fill="none" stroke="#FF3D6E" stroke-width="2.2" stroke-linecap="round"/>
-            <rect x="14.2" y="11" width="3.6" height="4.2" fill="#E09A14"/>
-          </svg>
-          <span class="plus" id="gift-label">+1</span>
+          <span class="plus-slot">+1</span>
+          <span class="plus" id="plus-label">slot</span>
         </button>
       </div>
+      <div id="board">
+        <div id="supply"></div>
+      </div>
       <div id="dock">
-        <div class="coin-balance" id="coin-balance"></div>
-        <div class="spawn-wrap">
-          <button class="spawn-btn" id="btn-spawn" type="button" aria-label="Spawn bobbin">
-            <div class="cost"><span class="coin-ic"></span> 500</div>
-            <div class="hint">Spawn</div>
-          </button>
-        </div>
+        <button class="undo-btn" id="btn-undo" type="button" aria-label="Undo last send">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 4 L4 9 l5 5"/>
+            <path d="M4 9 h9 a6 6 0 1 1 0 12 h-3"/>
+          </svg>
+          Undo
+          <span class="undo-count" id="undo-left">5</span>
+        </button>
         <button class="settings-btn" id="btn-settings" type="button" aria-label="Settings">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8EEF8" stroke-width="1.8" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3.1" fill="#E8EEF8" stroke="none"/>
@@ -74,8 +63,19 @@
         <div class="complete-panel" role="dialog" aria-labelledby="win-title">
           <h1 id="win-title">Level 1<br>Complete!</h1>
           <div class="stars" id="win-stars"></div>
-          <div class="reward-line" id="win-coins"></div>
+          <div class="reward-line" id="win-stats"></div>
           <button class="next-btn" id="btn-next" type="button">Next Level</button>
+        </div>
+      </div>
+
+      <div id="stuck-overlay" class="overlay hidden">
+        <div class="complete-panel stuck-panel" role="dialog" aria-labelledby="stuck-title">
+          <h1 id="stuck-title">Stuck</h1>
+          <p class="stuck-copy">The rack is full and nothing useful can move. Undo the last send, or retry the level — no lives, no penalty.</p>
+          <div class="stuck-actions">
+            <button type="button" class="undo-btn large" id="btn-stuck-undo">Undo</button>
+            <button type="button" class="next-btn" id="btn-stuck-retry">Retry level</button>
+          </div>
         </div>
       </div>
 
@@ -100,7 +100,6 @@
       </div>
     </div>
   </div>
-  <div id="drag-ghost" hidden></div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

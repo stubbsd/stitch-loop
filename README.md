@@ -1,8 +1,8 @@
 # Stitch Loop
 
-An original, ad-free yarn-and-stitch puzzle. Merge bobbins of the same colour, send them around the loop, and fire X-stitches into the picture — outside-in.
+An original, ad-free yarn-and-stitch puzzle. Send bobbins from stacked supply columns around the loop, collect matching stitches from the exposed outer edge, and park leftovers in the rack to use again.
 
-- 30 handmade levels, then endless procedural pictures
+- 30 handmade levels, then endless procedural pictures (all solver-validated)
 - Touch-first, works offline as a PWA
 - No ads, no in-app purchases, no tracking
 

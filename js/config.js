@@ -1,20 +1,15 @@
 export const TITLE = "Stitch Loop";
-export const COLS_GRID = 5;
-export const ROWS_GRID = 3;
-export const GRID_SIZE = 15;
 export const TRACK_CAP = 5;
-export const QUEUE_CAP = 5;
-export const SPAWN_COST = 500;
-export const SPAWN_COUNT = 10;
-export const START_COINS = 2500;
-export const GIFT_COOLDOWN_MS = 60000;
+export const RACK_CAP = 5;
+export const UNDO_PER_LEVEL = 5;
 export const LAP_SEC = 7;
 export const FIRE_PER_SEC = 10;
 export const STITCH_FLY_SEC = 0.055;
-export const IDLE_LAPS_RETURN = 2;
-export const MIN_SPACING_RATIO = 0.08; // close convoy spacing; also a diameter-based floor is applied
-export const SAVE_KEY = "stitch-loop-v1";
+export const MIN_SPACING_RATIO = 0.08;
+export const SAVE_KEY = "stitch-loop-v2";
 export const HANDMADE_COUNT = 30;
+export const LINKED_FROM = 8;   // 1-based level number
+export const MYSTERY_FROM = 15; // 1-based level number
 
 export const COLORS = {
   coral:  { id: "coral",  hex: "#FF3D6E", light: "#FF8AA8", dark: "#C41948", fabric: "#4A1424" },
@@ -57,4 +52,34 @@ export function mulberry32(a) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+export function columnCountFor(levelIndex) {
+  const n = levelIndex + 1;
+  if (n <= 7) return 3;
+  if (n <= 19) return 4;
+  return 5;
+}
+
+export function packBobbin(b) {
+  if (!b) return null;
+  const out = { id: b.id, color: b.color, count: b.count };
+  if (b.linkId) out.linkId = b.linkId;
+  if (b.mystery) out.mystery = true;
+  if (b.revealed) out.revealed = true;
+  return out;
+}
+
+export function isRevealed(b) {
+  return !b || !b.mystery || !!b.revealed;
+}
+
+export function displayColor(b) {
+  if (!b) return null;
+  return isRevealed(b) ? b.color : null;
+}
+
+export function displayCount(b) {
+  if (!b) return "";
+  return isRevealed(b) ? String(b.count) : "?";
 }

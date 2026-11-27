@@ -1,4 +1,4 @@
-import { COLORS, SPAWN_COST, sizeBand } from "./config.js";
+import { COLORS, sizeBand } from "./config.js";
 import { bobbinHTML } from "./render.js";
 import * as audio from "./audio.js";
 
@@ -18,15 +18,24 @@ export function bindUI(game, hooks) {
     game.toggleBoost();
     hooks.onChange();
   });
-  $("btn-spawn").addEventListener("click", () => {
-    const res = game.spawn();
+  $("btn-plus").addEventListener("click", () => {
+    const res = game.plusOne();
     if (res.ok) audio.whoosh();
     hooks.onChange();
   });
-  $("btn-gift").addEventListener("click", () => {
-    const res = game.gift();
-    if (res.ok) audio.whoosh();
-    hooks.onChange();
+  $("btn-undo").addEventListener("click", () => {
+    const res = game.undo();
+    if (res.ok) audio.shakeClick();
+    hooks.onChange(true);
+  });
+  $("btn-stuck-undo").addEventListener("click", () => {
+    const res = game.undo();
+    if (res.ok) audio.shakeClick();
+    hooks.onChange(true);
+  });
+  $("btn-stuck-retry").addEventListener("click", () => {
+    game.retryLevel();
+    hooks.onChange(true);
   });
   $("btn-settings").addEventListener("click", () => {
     $("settings-overlay").classList.remove("hidden");
@@ -56,91 +65,55 @@ export function bindUI(game, hooks) {
     hooks.onChange(true);
   });
 
-  setupGridPointer(game, hooks);
+  setupTaps(game, hooks);
   attachPositions(game);
 
-  // Unlock audio on first interaction
   const unlock = () => { audio.unlock(); window.removeEventListener("pointerdown", unlock); };
   window.addEventListener("pointerdown", unlock, { passive: true });
 }
 
-function setupGridPointer(game, hooks) {
-  const gridEl = document.getElementById("grid");
-  const ghost = document.getElementById("drag-ghost");
-  let start = null;
-  let dragging = false;
-  const THRESH = 10;
+function setupTaps(game, hooks) {
+  const supply = document.getElementById("supply");
+  const rack = document.getElementById("rack");
 
-  const slotFromPoint = (x, y) => {
-    const el = document.elementFromPoint(x, y);
-    if (!el) return -1;
-    const slot = el.closest(".grid-slot");
-    if (!slot || !gridEl.contains(slot)) return -1;
-    return Number(slot.dataset.index);
-  };
-
-  const clearDrag = () => {
-    dragging = false;
-    start = null;
-    ghost.hidden = true;
-    ghost.innerHTML = "";
-    gridEl.querySelectorAll(".grid-slot").forEach((s) => s.classList.remove("dim"));
-  };
-
-  gridEl.addEventListener("pointerdown", (e) => {
-    const slot = e.target.closest(".grid-slot");
-    if (!slot) return;
-    const index = Number(slot.dataset.index);
-    if (!game.grid[index] || game.won) return;
-    e.preventDefault();
-    slot.setPointerCapture?.(e.pointerId);
-    start = { index, x: e.clientX, y: e.clientY };
-    dragging = false;
-  });
-
-  gridEl.addEventListener("pointermove", (e) => {
-    if (!start) return;
-    const dx = e.clientX - start.x, dy = e.clientY - start.y;
-    if (!dragging && Math.hypot(dx, dy) > THRESH) {
-      dragging = true;
-      const bob = game.grid[start.index];
-      ghost.innerHTML = bobbinHTML(bob);
-      ghost.hidden = false;
-      gridEl.querySelectorAll(".grid-slot").forEach((s, i) => {
-        if (i === start.index) s.classList.add("dim");
-      });
+  supply.addEventListener("pointerup", (e) => {
+    const colEl = e.target.closest(".column");
+    if (!colEl || game.won || game.stuck) return;
+    const col = Number(colEl.dataset.col);
+    const res = game.tapColumn(col, game.posOf ? game.posOf("column", col) : null);
+    if (res.reason === "track-full" || res.reason === "link-buried") {
+      audio.shakeClick();
+      shakeEl(colEl);
+      if (res.reason === "track-full") shakeEl(document.getElementById("rack-wrap"));
+    } else if (res.ok) {
+      audio.whoosh();
     }
-    if (dragging) {
-      ghost.style.left = e.clientX + "px";
-      ghost.style.top = e.clientY + "px";
-    }
-  });
-
-  const finish = (e) => {
-    if (!start) return;
-    const from = start.index;
-    if (dragging) {
-      const to = slotFromPoint(e.clientX, e.clientY);
-      const res = game.dropGrid(from, to);
-      if (res.reason === "merge") {
-        audio.mergePop();
-        hooks.flashMerge(res.index);
-      }
-    } else {
-      const res = game.tapGrid(from, game.posOf ? game.posOf("grid", from) : null);
-      if (res.reason === "queue-full") {
-        audio.shakeClick();
-        hooks.shakeQueue();
-      } else if (res.ok) {
-        audio.whoosh();
-      }
-    }
-    clearDrag();
     hooks.onChange();
-  };
+  });
 
-  gridEl.addEventListener("pointerup", finish);
-  gridEl.addEventListener("pointercancel", () => clearDrag());
+  rack.addEventListener("pointerup", (e) => {
+    const slot = e.target.closest(".slot");
+    if (!slot || game.won || game.stuck) return;
+    const index = Number(slot.dataset.index);
+    if (!game.rack[index]) return;
+    const res = game.tapRack(index, game.posOf ? game.posOf("rack", index) : null);
+    if (res.reason === "track-full") {
+      audio.shakeClick();
+      shakeEl(slot);
+      shakeEl(document.getElementById("rack-wrap"));
+    } else if (res.ok) {
+      audio.whoosh();
+    }
+    hooks.onChange();
+  });
+}
+
+export function shakeEl(el) {
+  if (!el) return;
+  el.classList.remove("shake");
+  void el.offsetWidth;
+  el.classList.add("shake");
+  setTimeout(() => el.classList.remove("shake"), 450);
 }
 
 export function renderChrome(game) {
@@ -159,53 +132,93 @@ export function renderChrome(game) {
     </div>`;
   }).join("");
 
-  $("coin-balance").innerHTML = `<span class="coin-ic"></span> ${game.coins}`;
+  const plus = $("btn-plus");
+  const canPlus = game.canPlusOne();
+  plus.disabled = !canPlus;
+  plus.classList.toggle("used", !!game.plusUsed);
+  $("plus-label").textContent = game.plusUsed ? "used" : "slot";
 
-  const spawn = $("btn-spawn");
-  spawn.disabled = !game.canSpawn();
-
-  const gift = $("btn-gift");
-  const remain = game.giftRemainingMs();
-  const can = game.canGift();
-  gift.disabled = !can;
-  gift.classList.toggle("cooling", remain > 0);
-  $("gift-label").textContent = remain > 0 ? `${Math.ceil(remain / 1000)}s` : "+1";
-
+  $("btn-undo").disabled = !game.canUndo() && !game.stuck;
+  $("undo-left").textContent = String(game.undosLeft);
   $("btn-sound").classList.toggle("on", game.sound);
   $("btn-sound").textContent = game.sound ? "On" : "Off";
 
-  renderQueue(game);
-  renderGrid(game);
+  renderRack(game);
+  renderSupply(game);
   renderWin(game);
+  renderStuck(game);
 }
 
-function renderQueue(game) {
-  const el = document.getElementById("queue");
+function renderRack(game) {
+  const el = document.getElementById("rack");
+  const cap = game.rackCap || 5;
   const slots = [];
-  for (let i = 0; i < 5; i++) {
-    const b = (game.queue && game.queue[i]) || null;
-    const ready = b && !b.incoming;
-    const tag = i === 0 && ready ? `<span class="slot-next-tag">NEXT</span>` : "";
-    slots.push(`<div class="slot" data-index="${i}">${tag}${ready ? bobbinHTML(b) : ""}</div>`);
+  for (let i = 0; i < cap; i++) {
+    const b = game.rack[i] || null;
+    const tight = cap - game.rackUsedCount() <= 1 && !b;
+    slots.push(`<div class="slot${tight ? " tight" : ""}" data-index="${i}">${b ? bobbinHTML(b) : ""}</div>`);
   }
   el.innerHTML = slots.join("");
+  drawLinkBars(el, "slot");
 }
 
-function renderGrid(game) {
-  const el = document.getElementById("grid");
-  if (el.childElementCount !== 15) {
-    el.innerHTML = game.grid.map((_, i) => `<div class="grid-slot" data-index="${i}"></div>`).join("");
+function stackHTML(col, colIndex, reveals) {
+  const depth = col.length;
+  const peek = col.slice(0, Math.min(4, depth));
+  const hidden = Math.max(0, depth - peek.length);
+  // Render back-to-front so the top sits last (highest).
+  const layers = [];
+  for (let i = peek.length - 1; i >= 0; i--) {
+    const b = peek[i];
+    const isTop = i === 0;
+    const cls = isTop ? "top" : "peek";
+    const reveal = isTop && reveals.has(b.id) ? " revealing" : "";
+    layers.push(`<div class="stack-item ${cls}${reveal}" data-depth="${i}">${bobbinHTML(b)}</div>`);
   }
-  const slots = el.querySelectorAll(".grid-slot");
-  game.grid.forEach((b, i) => {
-    const cur = slots[i].querySelector(".bobbin");
-    const want = b ? String(b.id) : "";
-    if ((cur && cur.dataset.id) === want && b && cur && cur.querySelector(".count").textContent === String(b.count)
-        && cur.classList.contains(b.color) && cur.classList.contains("s" + sizeBand(b.count))) {
-      return;
+  const badge = depth > 1 ? `<span class="depth-badge">${depth}</span>` : "";
+  return `<div class="column" data-col="${colIndex}" data-depth="${depth}">
+    <div class="stack">${layers.join("")}</div>
+    ${badge}
+  </div>`;
+}
+
+function renderSupply(game) {
+  const el = document.getElementById("supply");
+  const cols = game.columns || [];
+  const reveals = new Set((game.reveals || []).map((r) => r.id));
+  el.dataset.cols = String(cols.length);
+  el.innerHTML = cols.map((col, i) => stackHTML(col, i, reveals)).join("");
+  drawLinkBars(el, "column");
+}
+
+function drawLinkBars(root, kind) {
+  // CSS bars between adjacent linked tops / rack bobbins
+  const nodes = [...root.querySelectorAll(kind === "column" ? ".column .stack-item.top .bobbin" : ".slot .bobbin")];
+  const byLink = new Map();
+  for (const n of nodes) {
+    const id = n.dataset.link;
+    if (!id) continue;
+    if (!byLink.has(id)) byLink.set(id, []);
+    byLink.get(id).push(n);
+  }
+  for (const group of byLink.values()) {
+    if (group.length < 2) continue;
+    const rects = group.map((n) => n.getBoundingClientRect());
+    const rootR = root.getBoundingClientRect();
+    // sort left to right
+    const pts = rects.map((r, i) => ({ i, x: r.left + r.width / 2 - rootR.left, y: r.top + r.height / 2 - rootR.top }))
+      .sort((a, b) => a.x - b.x);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const bar = document.createElement("div");
+      bar.className = "link-bar";
+      const x = a.x, y = (a.y + b.y) / 2, w = b.x - a.x;
+      bar.style.left = x + "px";
+      bar.style.top = (y - 3) + "px";
+      bar.style.width = Math.max(8, w) + "px";
+      root.appendChild(bar);
     }
-    slots[i].innerHTML = b ? bobbinHTML(b) : "";
-  });
+  }
 }
 
 function renderWin(game) {
@@ -215,7 +228,7 @@ function renderWin(game) {
     return;
   }
   overlay.classList.remove("hidden");
-  const s = game.winStats || { stars: 1, coins: 0, level: game.levelIndex };
+  const s = game.winStats || { stars: 1, level: game.levelIndex, undos: 0, rackSends: 0 };
   document.getElementById("win-title").innerHTML = `Level ${s.level + 1}<br>Complete!`;
   document.getElementById("win-stars").innerHTML = [1, 2, 3].map((n) => {
     const on = n <= s.stars;
@@ -223,26 +236,22 @@ function renderWin(game) {
     const stroke = on ? "#FFF3C0" : "rgba(255,255,255,0.2)";
     return `<svg width="36" height="36" viewBox="0 0 24 24"><path d="M12 2.4 l2.7 6.2 6.8.6-5.2 4.6 1.6 6.6L12 16.9 5.9 20.4l1.6-6.6L2.3 9.2l6.8-.6z" fill="${fill}" stroke="${stroke}" stroke-width="0.8"/></svg>`;
   }).join("");
-  document.getElementById("win-coins").innerHTML = `<span class="coin-ic"></span> +${s.coins}`;
+  const u = s.undos || 0;
+  const r = s.rackSends || 0;
+  document.getElementById("win-stats").textContent =
+    `${u} undo${u === 1 ? "" : "s"} · rack used ${r} time${r === 1 ? "" : "s"}`;
 }
 
-export function flashMerge(index) {
-  const slot = document.querySelector(`.grid-slot[data-index="${index}"]`);
-  if (!slot) return;
-  const flash = document.createElement("div");
-  flash.className = "merge-flash";
-  slot.appendChild(flash);
-  setTimeout(() => flash.remove(), 500);
+function renderStuck(game) {
+  const overlay = document.getElementById("stuck-overlay");
+  if (!game.stuck || game.won) {
+    overlay.classList.add("hidden");
+    return;
+  }
+  overlay.classList.remove("hidden");
+  const undoBtn = document.getElementById("btn-stuck-undo");
+  undoBtn.disabled = game.undoStack.length === 0;
 }
-
-export function shakeQueue() {
-  const el = document.getElementById("queue");
-  el.classList.remove("shake");
-  void el.offsetWidth;
-  el.classList.add("shake");
-  setTimeout(() => el.classList.remove("shake"), 450);
-}
-
 
 export function attachPositions(game) {
   const gameEl = document.getElementById("game");
@@ -268,8 +277,8 @@ export function attachPositions(game) {
       const y = cr.top + (pt.y / canvas.height) * cr.height;
       return { x: (x - g.left) / s, y: (y - g.top) / s };
     }
-    if (kind === "queue") return rel(document.querySelector(`#queue .slot[data-index="${index}"]`)) || { x: 80 + index * 60, y: 430 };
-    if (kind === "grid") return rel(document.querySelector(`.grid-slot[data-index="${index}"]`)) || { x: 80, y: 600 };
+    if (kind === "rack") return rel(document.querySelector(`#rack .slot[data-index="${index}"]`)) || { x: 80 + index * 60, y: 430 };
+    if (kind === "column") return rel(document.querySelector(`.column[data-col="${index}"] .stack-item.top`)) || { x: 80 + index * 70, y: 620 };
     return { x: 0, y: 0 };
   };
 }
@@ -281,11 +290,14 @@ export function renderFlights(game) {
   const items = [];
   for (const f of game.flights || []) {
     const p = game.flightPoint(f);
-    items.push({ id: f.id, color: f.color, count: f.count, x: p.x, y: p.y });
+    const group = f.group || [{ id: f.id, color: f.color, count: f.count }];
+    group.forEach((b, i) => {
+      items.push({ id: b.id, color: b.color, count: b.count, x: p.x + i * 18, y: p.y, linkId: b.linkId });
+    });
   }
-  if (game.gateHold) {
+  for (const b of game.gateHold || []) {
     const p = game._pos("gate");
-    items.push({ id: game.gateHold.id, color: game.gateHold.color, count: game.gateHold.count, x: p.x, y: p.y });
+    items.push({ id: b.id, color: b.color, count: b.count, x: p.x, y: p.y, linkId: b.linkId });
   }
   const have = new Set();
   for (const it of items) {
@@ -295,12 +307,12 @@ export function renderFlights(game) {
       el = document.createElement("div");
       el.dataset.flight = String(it.id);
       el.className = "flight-bobbin";
-      el.innerHTML = bobbinHTML({ id: it.id, color: it.color, count: it.count });
+      el.innerHTML = bobbinHTML({ id: it.id, color: it.color, count: it.count, linkId: it.linkId, revealed: true });
       layer.appendChild(el);
     } else {
       const c = el.querySelector(".count");
       if (c && c.textContent !== String(it.count)) {
-        el.innerHTML = bobbinHTML({ id: it.id, color: it.color, count: it.count });
+        el.innerHTML = bobbinHTML({ id: it.id, color: it.color, count: it.count, linkId: it.linkId, revealed: true });
       }
     }
     el.style.left = it.x + "px";
@@ -309,4 +321,10 @@ export function renderFlights(game) {
   layer.querySelectorAll("[data-flight]").forEach((el) => {
     if (!have.has(el.dataset.flight)) el.remove();
   });
+}
+
+// Back-compat no-ops so older tests don't explode if imported
+export function flashMerge() {}
+export function shakeQueue() {
+  shakeEl(document.getElementById("rack-wrap"));
 }
