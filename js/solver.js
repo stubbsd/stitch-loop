@@ -67,24 +67,54 @@ function legalRackSends(game) {
   return out;
 }
 
+function exposedStitchCounts(game) {
+  const n = {};
+  const seen = new Set();
+  const add = (hit) => {
+    if (!hit) return;
+    const k = hit.r + "," + hit.c;
+    if (seen.has(k)) return;
+    seen.add(k);
+    n[hit.color] = (n[hit.color] || 0) + 1;
+  };
+  if (!game.picture) return n;
+  for (let r = 0; r < game.picture.h; r++) {
+    add(game._walkLine("row", r, false));
+    add(game._walkLine("row", r, true));
+  }
+  for (let c = 0; c < game.picture.w; c++) {
+    add(game._walkLine("col", c, false));
+    add(game._walkLine("col", c, true));
+  }
+  return n;
+}
+
 function scoreSend(game, send, exp) {
   const colors = send.group.map((g) => g.bob.color);
   const useful = colors.filter((c) => exp.has(c)).length;
-  let score = useful * 100;
+  const counts = exposedStitchCounts(game);
+  const used = {};
+  let pullable = 0, leftover = 0;
+  for (const g of send.group) {
+    const avail = Math.max(0, (counts[g.bob.color] || 0) - (used[g.bob.color] || 0));
+    const take = Math.min(g.bob.count, avail);
+    used[g.bob.color] = (used[g.bob.color] || 0) + take;
+    pullable += take;
+    leftover += g.bob.count - take;
+  }
+  let score = useful * 80 + pullable * 8 - leftover * 6;
   const rem = colors.reduce((s, c) => s + Math.min(send.group.find((g) => g.bob.color === c).bob.count, game.remaining[c] || 0), 0);
   score += Math.min(40, rem);
-  // Prefer not filling the last rack slots with a miss.
   if (!useful) {
     score -= 80;
     if (game.rackFreeCount() <= send.group.length) score -= 200;
-    // Revealing a buried colour that is (or will be) needed
     if (send.kind === "column") {
       const stack = game.columns[send.index];
       const next = stack[1];
       if (next && (exp.has(next.color) || (game.remaining[next.color] || 0) > 0)) score += 30;
     }
   }
-  // Linked mixed bag: still ok if any useful
+  if (leftover > 0 && game.rackFreeCount() <= leftover && (game.plusUsed || game.plusOffered)) score -= 400;
   if (send.group.length > 1 && useful === 0) score -= 20;
   return score;
 }
@@ -101,8 +131,8 @@ function pickSend(game) {
   }
   // Don't send a clearly useless bobbin if the track is already working
   // or if the rack is tight — wait instead, unless nothing is on the track.
-  if (bestScore < 0 && (game.track.length > 0 || game.gateHold.length > 0)) return null;
-  if (bestScore < -50 && game.rackFreeCount() <= 1) return null;
+  if (bestScore < 0 && (game.track.length > 0 || game.gateHold.length > 0 || game.pendingReturn.length > 0)) return null;
+  if (bestScore < -50 && game.rackFreeCount() <= 1 && game.track.length > 0) return null;
   return best;
 }
 
@@ -123,8 +153,13 @@ export function solveLevel(index, { maxSimSec = 240, dt = 1 / 20, fast = true, s
   let lastFire = 0;
   let lastSend = 0;
   let sends = 0;
+  let rackPeak = g.rackUsedCount();
 
   while (ticks < maxTicks && !g.won && !g.stuck) {
+    rackPeak = Math.max(rackPeak, g.rackUsedCount());
+    if (g.plusOffered && !g.plusUsed && g.canPlusOne() && (g.pendingReturn.length > 0 || g.rackFreeCount() <= 0)) {
+      g.plusOne();
+    }
     // Decide ~8 times a second of sim time (or every tick if fast laps)
     if (ticks % 2 === 0) {
       const send = pickSend(g);
@@ -162,6 +197,10 @@ export function solveLevel(index, { maxSimSec = 240, dt = 1 / 20, fast = true, s
     ticks,
     sends,
     remaining: left,
+    rackPeak,
+    rackCap: g.rackCap,
+    slack: Math.max(0, g.rackCap - rackPeak),
+    plusUsed: !!g.plusUsed,
     name: g.level && g.level.name,
     index,
     procedural: !!(g.level && g.level.procedural),
@@ -173,7 +212,6 @@ export function solveLevel(index, { maxSimSec = 240, dt = 1 / 20, fast = true, s
 export { pickSend, legalColumnSends, legalRackSends };
 
 export function buildSolvableLevel(index, seed) {
-  if (index < HANDMADE_COUNT) return buildLevel(index, seed);
   const base = seed == null ? (index + 1) * 9973 + 17 : seed;
   for (let t = 0; t < 24; t++) {
     const s = (base + t * 104729) >>> 0;

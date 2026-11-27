@@ -23,20 +23,13 @@ export function bindUI(game, hooks) {
     if (res.ok) audio.whoosh();
     hooks.onChange();
   });
-  $("btn-undo").addEventListener("click", () => {
-    const res = game.undo();
-    if (res.ok) audio.shakeClick();
-    hooks.onChange(true);
-  });
-  $("btn-stuck-undo").addEventListener("click", () => {
-    const res = game.undo();
-    if (res.ok) audio.shakeClick();
-    hooks.onChange(true);
-  });
-  $("btn-stuck-retry").addEventListener("click", () => {
-    game.retryLevel();
-    hooks.onChange(true);
-  });
+  const retryBtn = $("btn-fail-retry");
+  if (retryBtn) {
+    retryBtn.addEventListener("click", () => {
+      game.retryLevel();
+      hooks.onChange(true);
+    });
+  }
   $("btn-settings").addEventListener("click", () => {
     $("settings-overlay").classList.remove("hidden");
   });
@@ -140,17 +133,16 @@ export function renderChrome(game) {
   const canPlus = game.canPlusOne();
   plus.disabled = !canPlus;
   plus.classList.toggle("used", !!game.plusUsed);
-  $("plus-label").textContent = game.plusUsed ? "used" : "slot";
+  plus.classList.toggle("offered", !!(canPlus && !game.plusUsed));
+  $("plus-label").textContent = game.plusUsed ? "used" : (game.plusOffered ? "now" : "slot");
 
-  $("btn-undo").disabled = !game.canUndo() && !game.stuck;
-  $("undo-left").textContent = String(game.undosLeft);
   $("btn-sound").classList.toggle("on", game.sound);
   $("btn-sound").textContent = game.sound ? "On" : "Off";
 
   renderRack(game);
   renderSupply(game);
   renderWin(game);
-  renderStuck(game);
+  renderFail(game);
 }
 
 function renderRack(game) {
@@ -232,7 +224,7 @@ function renderWin(game) {
     return;
   }
   overlay.classList.remove("hidden");
-  const s = game.winStats || { stars: 1, level: game.levelIndex, undos: 0, rackSends: 0 };
+  const s = game.winStats || { stars: 1, level: game.levelIndex, rackSends: 0 };
   document.getElementById("win-title").innerHTML = `Level ${s.level + 1}<br>Cleared!`;
   const copy = document.getElementById("win-copy");
   if (copy) copy.textContent = "You pulled every colour off the picture.";
@@ -242,21 +234,25 @@ function renderWin(game) {
     const stroke = on ? "#FFF3C0" : "rgba(255,255,255,0.2)";
     return `<svg width="36" height="36" viewBox="0 0 24 24"><path d="M12 2.4 l2.7 6.2 6.8.6-5.2 4.6 1.6 6.6L12 16.9 5.9 20.4l1.6-6.6L2.3 9.2l6.8-.6z" fill="${fill}" stroke="${stroke}" stroke-width="0.8"/></svg>`;
   }).join("");
-  const u = s.undos || 0;
   const r = s.rackSends || 0;
   document.getElementById("win-stats").textContent =
-    `${u} undo${u === 1 ? "" : "s"} · rack used ${r} time${r === 1 ? "" : "s"}`;
+    `rack used ${r} time${r === 1 ? "" : "s"}`;
 }
 
-function renderStuck(game) {
-  const overlay = document.getElementById("stuck-overlay");
+function renderFail(game) {
+  const overlay = document.getElementById("fail-overlay");
+  if (!overlay) return;
   if (!game.stuck || game.won) {
     overlay.classList.add("hidden");
     return;
   }
   overlay.classList.remove("hidden");
-  const undoBtn = document.getElementById("btn-stuck-undo");
-  undoBtn.disabled = game.undoStack.length === 0;
+  const copy = document.getElementById("fail-copy");
+  if (copy) {
+    copy.textContent = game.failReason === "no-move"
+      ? "There's no move left that can make progress."
+      : "The rack is full and that bobbin has nowhere to go.";
+  }
 }
 
 export function attachPositions(game) {

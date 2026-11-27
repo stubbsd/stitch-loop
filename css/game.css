@@ -408,6 +408,16 @@ button {
 }
 .reward-btn:disabled { opacity: 0.5; }
 .reward-btn.used { filter: grayscale(0.5); }
+.reward-btn.offered {
+  box-shadow: 0 0 0 3px rgba(255, 210, 80, 0.85), 0 4px 16px rgba(255, 180, 40, 0.45);
+  animation: plus-pulse 0.9s ease-in-out infinite;
+  transform: scale(1.06);
+  opacity: 1;
+}
+@keyframes plus-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(255, 210, 80, 0.7), 0 4px 16px rgba(255, 180, 40, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 210, 80, 0.25), 0 4px 18px rgba(255, 180, 40, 0.55); }
+}
 .reward-btn .free-tag {
   position: absolute;
   top: -8px;
@@ -442,9 +452,10 @@ button {
   height: 64px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   z-index: 4;
   flex: none;
+  padding: 0 12px;
 }
 .undo-btn {
   display: flex;
@@ -539,9 +550,10 @@ button {
   height: 64px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   z-index: 4;
   flex: none;
+  padding: 0 12px;
 }
 .spawn-btn {
   width: 78px;
@@ -844,17 +856,19 @@ button {
 #confirm-no { background: #1A2450; }
 
 
-.stuck-copy {
+.fail-copy, .stuck-copy {
   color: var(--muted);
   font-size: 14px;
   line-height: 1.45;
   margin: 8px 0 16px;
 }
-.stuck-actions {
+.fail-actions, .stuck-actions {
   display: flex;
   gap: 10px;
 }
-.stuck-actions .next-btn { flex: 1; }
+.fail-actions .next-btn, .stuck-actions .next-btn { flex: 1; }
+.fail-panel h1, #fail-title { color: #FFB0C0; }
+.fail-actions { justify-content: center; }
 
 #flight-layer {
   position: absolute;

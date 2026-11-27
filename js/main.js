@@ -2,7 +2,7 @@ import { Game, computeLayout, pictureContentBox, setLevelBuilder } from "./engin
 import { buildSolvableLevel } from "./solver.js";
 setLevelBuilder(buildSolvableLevel);
 import { loadSave, writeSave, clearSave } from "./storage.js";
-import { setSoundEnabled, stitchTick, whoosh, winChime, shakeClick } from "./audio.js";
+import { setSoundEnabled, stitchTick, whoosh, winChime, shakeClick, failSound } from "./audio.js";
 import { resizeCanvas, drawFrame, drawGate } from "./render.js";
 import { fitGame, bindUI, renderChrome, shakeEl, attachPositions, renderFlights } from "./ui.js";
 
@@ -106,7 +106,8 @@ function loop(now) {
     if (e.type === "fire") stitchTick();
     else if (e.type === "send" || e.type === "plus" || e.type === "launch") whoosh();
     else if (e.type === "win") { winChime(); dirty = true; }
-    else if (e.type === "stuck") { shakeClick(); dirty = true; }
+    else if (e.type === "failed" || e.type === "stuck") { failSound(); dirty = true; }
+    else if (e.type === "plus-offer") dirty = true;
     else if (e.type === "pop" || e.type === "return" || e.type === "level" || e.type === "reveal" || e.type === "undo" || e.type === "retry") dirty = true;
     else if (e.type === "shake") dirty = true;
   }
@@ -176,6 +177,8 @@ window.StitchLoop = {
       sound: game.sound,
       won: game.won,
       stuck: game.stuck,
+      failReason: game.failReason,
+      plusOffered: !!game.plusOffered,
       winStats: game.winStats,
       remaining: { ...game.remaining },
       columns: (game.columns || []).map((col) => col.map((b) => ({

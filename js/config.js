@@ -1,8 +1,7 @@
 export const TITLE = "Stitch Loop";
-export const APP_VERSION = "v11";
+export const APP_VERSION = "v12";
 export const TRACK_CAP = 5;
 export const RACK_CAP = 5;
-export const UNDO_PER_LEVEL = 5;
 export const LAP_SEC = 7;
 export const FIRE_PER_SEC = 10;
 export const STITCH_FLY_SEC = 0.12;

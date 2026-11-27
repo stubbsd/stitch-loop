@@ -43,14 +43,6 @@
         <div id="supply"></div>
       </div>
       <div id="dock">
-        <button class="undo-btn" id="btn-undo" type="button" aria-label="Undo last send">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 4 L4 9 l5 5"/>
-            <path d="M4 9 h9 a6 6 0 1 1 0 12 h-3"/>
-          </svg>
-          Undo
-          <span class="undo-count" id="undo-left">5</span>
-        </button>
         <button class="settings-btn" id="btn-settings" type="button" aria-label="Settings">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8EEF8" stroke-width="1.8" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3.1" fill="#E8EEF8" stroke="none"/>
@@ -71,13 +63,12 @@
         </div>
       </div>
 
-      <div id="stuck-overlay" class="overlay hidden">
-        <div class="complete-panel stuck-panel" role="dialog" aria-labelledby="stuck-title">
-          <h1 id="stuck-title">Stuck</h1>
-          <p class="stuck-copy">The rack is full and nothing useful can move. Undo the last send, or retry the level — no lives, no penalty.</p>
-          <div class="stuck-actions">
-            <button type="button" class="undo-btn large" id="btn-stuck-undo">Undo</button>
-            <button type="button" class="next-btn" id="btn-stuck-retry">Retry level</button>
+      <div id="fail-overlay" class="overlay hidden">
+        <div class="complete-panel fail-panel" role="dialog" aria-labelledby="fail-title">
+          <h1 id="fail-title">Level Failed</h1>
+          <p id="fail-copy" class="fail-copy">The rack is full and that bobbin has nowhere to go.</p>
+          <div class="fail-actions">
+            <button type="button" class="next-btn" id="btn-fail-retry">Retry</button>
           </div>
         </div>
       </div>
@@ -98,7 +89,7 @@
             </div>
           </div>
           <p class="about">Stitch Loop is an original yarn-and-stitch puzzle. Send bobbins around the track to pull the colours off the picture. No ads, no in-app purchases, no tracking. All art is original.</p>
-          <p class="app-version" id="app-version">v11</p>
+          <p class="app-version" id="app-version">v12</p>
           <button type="button" id="btn-close-settings" class="next-btn">Close</button>
         </div>
       </div>

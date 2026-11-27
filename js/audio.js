@@ -66,3 +66,10 @@ export function winChime() {
 export function shakeClick() {
   beep(140, 0.07, "square", 0.04);
 }
+
+export function failSound() {
+  // Soft, sad descending sigh — not a harsh buzz.
+  beep(392, 0.22, "sine", 0.055, 262);
+  setTimeout(() => beep(330, 0.28, "triangle", 0.04, 196), 140);
+  setTimeout(() => beep(247, 0.4, "sine", 0.035, 165), 300);
+}

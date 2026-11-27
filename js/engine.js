@@ -1,5 +1,5 @@
 import {
-  TRACK_CAP, RACK_CAP, UNDO_PER_LEVEL, LAP_SEC, FIRE_PER_SEC, STITCH_FLY_SEC,
+  TRACK_CAP, RACK_CAP, LAP_SEC, FIRE_PER_SEC, STITCH_FLY_SEC,
   MIN_SPACING_RATIO, nextId, setIdSeed, packBobbin,
 } from "./config.js";
 import { makeLoopPath } from "./path.js";
@@ -43,6 +43,8 @@ export class Game {
     this.rack = Array(RACK_CAP).fill(null);
     this.rackCap = RACK_CAP;
     this.plusUsed = false;
+    this.plusOffered = false;
+    this.failReason = null;
     this.track = [];
     this.stitches = [];
     this.particles = [];
@@ -55,9 +57,11 @@ export class Game {
     this.flights = [];
     this.gateHold = [];
     this.pendingReturn = [];
-    this.undosLeft = UNDO_PER_LEVEL;
+    this.undosLeft = 0;
     this.undosUsed = 0;
     this.undoStack = [];
+    this.plusOffered = false;
+    this.failReason = null;
     this.rackSends = 0;
     this.rackReturns = 0;
     this.reveals = [];
@@ -330,8 +334,7 @@ export class Game {
     const packed = group.map((b) => packBobbin(b));
     if (this.rackFreeCount() < packed.length) {
       this.pendingReturn.push(...packed);
-      this.stuck = true;
-      this.emit("stuck", { reason: "rack-full-return" });
+      this._rackOverflow("rack-full-return");
       return;
     }
     const start = this._pos("gate");
@@ -360,8 +363,7 @@ export class Game {
     let start = this._firstRackEmptyRun(need);
     if (start < 0 || this.rackFreeCount() < need) {
       this.pendingReturn.push(...group);
-      this.stuck = true;
-      this.emit("stuck", { reason: "rack-full-seat" });
+      this._rackOverflow("rack-full-seat");
       return;
     }
     for (let i = 0; i < need; i++) {
@@ -372,14 +374,14 @@ export class Game {
       }
       if (idx < 0) {
         this.pendingReturn.push(...group.slice(i));
-        this.stuck = true;
-        this.emit("stuck", { reason: "rack-full-seat" });
+        this._rackOverflow("rack-full-seat");
         return;
       }
       this.rack[idx] = group[i];
     }
     this.rackReturns += 1;
     this.emit("return", { n: need });
+    if (!this.plusUsed && !this.plusOffered && this.rackFreeCount() <= 1) this._offerPlus();
   }
 
   _pathSamples(fromPos, toPos) {
@@ -592,6 +594,7 @@ export class Game {
 
   tapColumn(col, fromPos) {
     if (this.won || this.stuck) return { ok: false, reason: "locked" };
+    if (this._ignorePlusIfPending()) return { ok: false, reason: "failed" };
     const group = this.groupFromColumn(col);
     if (!group.length) return { ok: false, reason: "empty" };
     // A linked group only leaves when every member is a current column top.
@@ -621,6 +624,7 @@ export class Game {
 
   tapRack(index, fromPos) {
     if (this.won || this.stuck) return { ok: false, reason: "locked" };
+    if (this._ignorePlusIfPending()) return { ok: false, reason: "failed" };
     const group = this.groupFromRack(index);
     if (!group.length) return { ok: false, reason: "empty" };
     if (this.freePlaces() < group.length) {
@@ -637,26 +641,60 @@ export class Game {
     return { ok: true, reason: "to-gate", n: packed.length };
   }
 
+  rackAboutToOverflow() {
+    return this.rackFreeCount() <= 1 || this.plusOffered || this.pendingReturn.length > 0;
+  }
+
   canPlusOne() {
-    return !this.won && !this.stuck && !this.plusUsed;
+    if (this.won || this.stuck || this.plusUsed) return false;
+    return this.plusOffered || this.rackUsedCount() >= this.rackCap - 1 || this.pendingReturn.length > 0;
   }
 
   plusOne() {
     if (!this.canPlusOne()) return { ok: false };
-    this._pushUndo();
     this.plusUsed = true;
+    this.plusOffered = false;
     this.rackCap = RACK_CAP + 1;
     while (this.rack.length < this.rackCap) this.rack.push(null);
-    // If a pending return was blocking, try to seat it.
     if (this.pendingReturn.length && this.rackFreeCount() >= this.pendingReturn.length) {
       const g = this.pendingReturn.splice(0, this.pendingReturn.length);
       this._seatInRack(g);
-      if (!this.pendingReturn.length && this.stuck) {
-        this.stuck = false;
-      }
     }
     this.emit("plus");
     return { ok: true };
+  }
+
+  _offerPlus() {
+    if (this.plusUsed || this.plusOffered || this.won || this.stuck) return;
+    this.plusOffered = true;
+    this.emit("plus-offer");
+  }
+
+  _fail(reason) {
+    if (this.won || this.stuck) return;
+    this.stuck = true;
+    this.failReason = reason || "rack-full";
+    this.emit("failed", { reason: this.failReason });
+    this.emit("stuck", { reason: this.failReason });
+  }
+
+  _rackOverflow(reason) {
+    // Offer the one-off +1 and hold the leftover. Fail only once the
+    // lifeline has already been used, or if the player ignores it and
+    // sends another bobbin (see _ignorePlusIfPending).
+    if (!this.plusUsed) {
+      this._offerPlus();
+      return;
+    }
+    this._fail(reason);
+  }
+
+  _ignorePlusIfPending() {
+    if (this.plusOffered && !this.plusUsed && this.pendingReturn.length) {
+      this._fail("rack-full-return");
+      return true;
+    }
+    return false;
   }
 
   canUndo() {
@@ -733,13 +771,11 @@ export class Game {
     if (!this._idle()) return;
     const rackFull = this.rackFreeCount() <= 0;
     if (rackFull && !this.hasHelpfulMove()) {
-      this.stuck = true;
-      this.emit("stuck", { reason: "no-move" });
-      return;
-    }
-    if (rackFull && !this.hasHelpfulMove()) {
-      this.stuck = true;
-      this.emit("stuck", { reason: "rack-full-idle" });
+      if (!this.plusUsed) {
+        this._offerPlus();
+        return;
+      }
+      this._fail("no-move");
     }
   }
 
@@ -757,12 +793,12 @@ export class Game {
     this.won = true;
     const time = this.elapsed;
     let stars = 1;
-    if (this.undosUsed === 0 && this.rackSends <= 2) stars = 3;
-    else if (this.undosUsed <= 2 && this.rackSends <= 5) stars = 2;
+    if (!this.plusUsed && this.rackSends <= 2) stars = 3;
+    else if (!this.plusUsed || this.rackSends <= 5) stars = 2;
     this.winStats = {
       stars,
       time,
-      undos: this.undosUsed,
+      plusUsed: !!this.plusUsed,
       rackSends: this.rackSends,
       rackReturns: this.rackReturns,
       level: this.levelIndex,
@@ -867,7 +903,7 @@ export class Game {
     this.rackSends = data.rackSends || 0;
     this.rackReturns = data.rackReturns || 0;
     if (!keepUndo) {
-      this.undosLeft = data.undosLeft ?? UNDO_PER_LEVEL;
+      this.undosLeft = 0;
       this.undosUsed = data.undosUsed || 0;
       this.undoStack = [];
     }

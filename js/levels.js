@@ -1,711 +1,9 @@
 import { mulberry32, nextId } from "./config.js";
 import { packColumns, verifyColumns } from "./supply.js";
+import { HANDMADE, KEY } from "./pictures.js";
 
-export const KEY = { R: "coral", C: "cream", M: "mint", P: "peach", G: "gold", V: "violet", S: "sky", U: "rust" };
+export { HANDMADE, KEY };
 export const LETTER = Object.fromEntries(Object.entries(KEY).map(([k, v]) => [v, k]));
-
-export const HANDMADE = [
-  { name: "Heart", rows: [
-    "................",
-    "................",
-    "...RRRR..MMMM...",
-    "..RRRRRRMMMMMM..",
-    "..RRRRRRMMMMMM..",
-    "..RRRRRRRRMMMM..",
-    "...RRRRRRRRMM...",
-    "...RRRRRRRRR....",
-    "....RRRRRRRR....",
-    ".....RRRRRR.....",
-    "......RRRR......",
-    ".......RR.......",
-    "................",
-    "................",
-    "................",
-    "................"
-  ] },
-  { name: "Star", rows: [
-    "................",
-    ".......GG.......",
-    "......GGGG......",
-    "......GGGG......",
-    "...GGGGGGGGGG...",
-    "..GGGGGGGGGGGG..",
-    "...GGGGSSGGGG...",
-    "....GGSSSSGG....",
-    "....GGSSSSGG....",
-    "...GGGSSSSGGG...",
-    "...GG.SSSS.GG...",
-    "..GG...SS...GG..",
-    "..G..........G..",
-    "................",
-    "................",
-    "................"
-  ] },
-  { name: "Apple", rows: [
-    "................",
-    "........MM......",
-    ".......MM.......",
-    "......MM........",
-    "....RRRRRRR.....",
-    "...RRRRRRRRR....",
-    "..RRRRRRRRRRR...",
-    "..RRRRRRRRRRR...",
-    "..RRRRRRRRRRR...",
-    "..RRRRRRRRRRR...",
-    "...RRRRRRRRR....",
-    "...RRRRRRRRR....",
-    "....RRRRRRR.....",
-    ".....RR.RR......",
-    "................",
-    "................"
-  ] },
-  { name: "Fish", rows: [
-    "................",
-    "................",
-    "..........SS....",
-    "....SSSSSSSSS...",
-    "...SSSSSSSSSSSS.",
-    "..SSSCCSSSSSS.S.",
-    "..SSSSSSSSSSS.SS",
-    "..SSSSSSSSSSSS.S",
-    "..SSSCCSSSSSS.S.",
-    "...SSSSSSSSSSSS.",
-    "....SSSSSSSSS...",
-    "..........SS....",
-    "................",
-    "................",
-    "................",
-    "................"
-  ] },
-  { name: "Flower", rows: [
-    "................",
-    "......VVVV......",
-    "....VVVVVVVV....",
-    "...VV.VVVV.VV...",
-    "...V...GG...V...",
-    "..VV..GGGG..VV..",
-    "..VVV.GGGG.VVV..",
-    "...VV.GGGG.VV...",
-    "...VV..GG..VV...",
-    "....VV....VV....",
-    ".....VVVVVV.....",
-    "......VVVV......",
-    "................",
-    "................",
-    "................",
-    "................"
-  ] },
-  { name: "Balloon", rows: [
-    "..................",
-    "......RRRRRR......",
-    "....RRRRRRRRRR....",
-    "...RRRRRRRRRRRR...",
-    "...RRRRCCRRRRRR...",
-    "...RRRRRRRRRRRR...",
-    "...RRRRRRRRRRRR...",
-    "....RRRRRRRRRR....",
-    ".....RRRRRRRR.....",
-    "......RRRRRR......",
-    ".......RRRR.......",
-    "........SS........",
-    "........SS........",
-    "........SS........",
-    ".......SSSS.......",
-    "......S.SS.C......",
-    "..................",
-    ".................."
-  ] },
-  { name: "Duck", rows: [
-    "..................",
-    "..................",
-    ".........GGGG.....",
-    "........GGGGGG....",
-    "........GGVVGG....",
-    "......RRGGGGGG....",
-    "......RR.GGGG.....",
-    ".....GGGGGGGGG....",
-    "....GGGGGGGGGGG...",
-    "....GGGGGGGGGGG...",
-    "...GGGGGGGGGGGG...",
-    "...GGGGGGGGGGG....",
-    "....GGGGGGGGG.....",
-    ".....GG...GG......",
-    ".....SS...SS......",
-    "..................",
-    "..................",
-    ".................."
-  ] },
-  { name: "Cupcake", rows: [
-    "..................",
-    "..................",
-    "........VV........",
-    ".......VVVV.......",
-    ".....SSSSSSSS.....",
-    "....SSSSSSSSSS....",
-    "...SSSSSSSSSSSS...",
-    "...SSSSSSSSSSSS...",
-    "...PPPPPPPPPPPP...",
-    "...PPPPPPPPPPPP...",
-    "...P.PPPPPPPP.P...",
-    "...PPPPPPPPPPPP...",
-    "...P.PPPPPPPP.P...",
-    "....PPPPPPPPPP....",
-    ".....PPPPPPPP.....",
-    "..................",
-    "..................",
-    ".................."
-  ] },
-  { name: "Tree", rows: [
-    "..................",
-    ".......MMMM.......",
-    "......MMMMMM......",
-    ".....MMMMMMMM.....",
-    "....MMMMMMMMMM....",
-    ".....MMMMMMMM.....",
-    "....MMMMMMMMMM....",
-    "...MMMMMMMMMMMM...",
-    "....MMMMMMMMMM....",
-    "...MMMMMMMMMMMM...",
-    "..MMMMMMMMMMMMMM..",
-    "........UU........",
-    "........UU........",
-    "........UU........",
-    ".......UUUU.......",
-    "......VV.VV.......",
-    "..................",
-    ".................."
-  ] },
-  { name: "Ice Cream", rows: [
-    "..................",
-    "......PPPPPP......",
-    ".....PPPPPPPP.....",
-    ".....PPSSPPPP.....",
-    "....PPPPPPPPPP....",
-    "....VVVVVVVVVV....",
-    "....VVVVVVVVVV....",
-    ".....VVVVVVVV.....",
-    "......SSSSSS......",
-    "......SSSSSS......",
-    ".......SSSS.......",
-    ".......SSSS.......",
-    "........SS........",
-    "........SS........",
-    ".........S........",
-    "..................",
-    "..................",
-    ".................."
-  ] },
-  { name: "House", rows: [
-    "....................",
-    "....................",
-    ".........VV.........",
-    "........VVVV........",
-    ".......VVVVVV.......",
-    "......VVPPPPVV......",
-    ".....VVPPPPPPVV.....",
-    "....VVPPPPPPPPVV....",
-    "...VVPPPPPPPPPPVV...",
-    "...PPPPPPPPPPPPPP...",
-    "...PPSSSSPPSSSSPP...",
-    "...PPSSSSPPSSSSPP...",
-    "...PPSSSSPPSSSSPP...",
-    "...PPPPPPPPPPPPPP...",
-    "...PPPPVVVVPPPPPP...",
-    "...PPPPVVVVPPPPPP...",
-    "...PPPPVVVVPPPPPP...",
-    "...PPPPVVVVPPPPPP...",
-    "....................",
-    "...................."
-  ] },
-  { name: "Cat", rows: [
-    "....................",
-    "....................",
-    "...GG..........GG...",
-    "...GGG........GGG...",
-    "...GGGGGGGGGGGGGG...",
-    "...GGGGGGGGGGGGGG...",
-    "...GGSSGGGGGGSSGG...",
-    "...GGSSGGGGGGSSGG...",
-    "...GGGGGGGGGGGGGG...",
-    "...GGGGGRRRRGGGGG...",
-    "...GGGGGGGGGGGGGG...",
-    "....GGGGGGGGGGGG....",
-    ".....GGGGGGGGGG.....",
-    "....GGGGGGGGGGGG....",
-    "...GGG........GGG...",
-    "...GG..........GG...",
-    "...GG..........GG...",
-    "....................",
-    "....................",
-    "...................."
-  ] },
-  { name: "Mushroom", rows: [
-    "....................",
-    ".......RRRRRR.......",
-    ".....RRRRRRRRRR.....",
-    "....RRRRRRRRRRRR....",
-    "...RRRCRRRRRCRRRR...",
-    "...RRRRRRCRRRRRRR...",
-    "...RRRRRRRRRRRRRR...",
-    "...RRRRRRRRRRRRRR...",
-    "....RRVVVVVVVVRR....",
-    ".....VVVVVVVVVV.....",
-    "......CCCCCCCC......",
-    "......CCCCCCCC......",
-    "......CCMMCMMC......",
-    "......CCCCCCCC......",
-    "......CCCCCCCC......",
-    "......CCCCCCCC......",
-    ".......CCCCCC.......",
-    "....................",
-    "....................",
-    "...................."
-  ] },
-  { name: "Owl", rows: [
-    "....................",
-    "......UU....UU......",
-    "......UUUUUUUU......",
-    ".....UUVUVUVUUU.....",
-    "....UUUUUUUUUUUU....",
-    "...UUCCUUUUUUCCUU...",
-    "...UCCCCUUUUCCCCU...",
-    "...UCCSCCUUCCSCCU...",
-    "...UUCCUUUUUUCCUU...",
-    "....UUUUUVVUUUUU....",
-    "....UUUVVVVVVUUU....",
-    "....UUUUVVVVUUUU....",
-    ".....UUUUUUUUUU.....",
-    ".....UUVUUUUVUU.....",
-    "......UUUUUUUU......",
-    "......UU....UU......",
-    ".....UU......UU.....",
-    "....................",
-    "....................",
-    "...................."
-  ] },
-  { name: "Boat", rows: [
-    "....................",
-    "....................",
-    ".........CC.........",
-    ".........CC.........",
-    ".........CC.........",
-    "........CCCC........",
-    ".......CCVVCC.......",
-    "......CCVVVVCC......",
-    ".....CCVVVVVVCC.....",
-    "....CCVVVVVVVVCC....",
-    "........CCCC........",
-    "........CCCC........",
-    "...UUUUUUUUUUUUUU...",
-    "....UUUUUUUUUUUU....",
-    ".....UUUUUUUUUU.....",
-    "..SSSSSSSSSSSSSSSS..",
-    ".SSSSSSSSSSSSSSSSSS.",
-    "....................",
-    "....................",
-    "...................."
-  ] },
-  { name: "Toadstool", rows: [
-    "..........................",
-    "...........RRRR...........",
-    ".........RRRRRRRR.........",
-    ".......RRRRRRRRRRRR.......",
-    "......RRRRRRRRRRRRRR......",
-    ".....RRRRCRRRRRRCRRRR.....",
-    "....RRRRRRRRRRRRRRRRRR....",
-    "....RRRRRRRRCRRRRRRRRR....",
-    "...RRRRRRRRRRRRRRRRRRRR...",
-    "...RRRRRRRRRRRRRRRRRRRR...",
-    "...RRRRRRCRRRRRRRCRRRRR...",
-    "...RRRRRRRRRRRRRRRRRRRR...",
-    "....RRRRRRRRRRRRRRRRRR....",
-    "....RRRRRVVVVVVVVRRRRR....",
-    ".....RRRVVVVVVVVVVRRR.....",
-    "......VVCCCCCCCCCCVV......",
-    ".......CCCCCCCCCCCC.......",
-    ".......CCCRCCCRCCCC.......",
-    ".......CCCCCCCCCCCC.......",
-    ".......CCVCCCCCCVCC.......",
-    ".......CCCCVCCVCCCC.......",
-    ".......CCCCCCCCCCCC.......",
-    "........CCCCCCCCCC........",
-    ".....MM..CCCCCCCC..MM.....",
-    "....MMMMMCCCCCCCCMMMMM....",
-    "...MMMMMMMMMMMMMMMMMMMM...",
-    "...MMMMMMMMMMMMMMMMMMMM...",
-    "..MMMMM.MMMMMMMMMM.MMMMM..",
-    "...MMM...MMMMMMMM...MMM...",
-    ".........................."
-  ] },
-  { name: "Penguin", rows: [
-    "......................",
-    ".........CCCC.........",
-    ".......CCCCCCCC.......",
-    "......CCCCCCCCCC......",
-    "......CCSSCCSSCC......",
-    "......CCSSCCSSCC......",
-    "......CCCCCCCCCC......",
-    "......CCCCVVCCCC......",
-    ".....CCCCCCCCCCCC.....",
-    "....CCCCCCCCCCCCCC....",
-    "....CCCCCCCCCCCCCC....",
-    "....CCCCCCCCCCCCCC....",
-    "...CCCCCCCCCCCCCCCC...",
-    "...CCCCRRRRRRCCCCCC...",
-    "...CCCCCCCCCCCCCCCC...",
-    "...CCCC......CCCCCC...",
-    "...CCCC......CCCCCC...",
-    "....CCC......CCCCC....",
-    "....VVV......VVVV.....",
-    "....VVV......VVVV.....",
-    "......................",
-    "......................"
-  ] },
-  { name: "Butterfly", rows: [
-    "......................",
-    "..VVVV..........SSSS..",
-    ".VVVVVV........SSSSSS.",
-    ".VVVVVVV......SSSSSSS.",
-    ".VVVGGVV......SSGGSSS.",
-    ".VVGGGGV......SGGGGSS.",
-    ".VVVGGVV......SSGGSSS.",
-    "..VVVVVV..GG..SSSSSS..",
-    "...VVVV..GGGG..SSSS...",
-    ".........GGGG.........",
-    "...RRRR..GGGG..MMMM...",
-    "..RRRRRR..GG..MMMMMM..",
-    ".RRRGGRR......MMGGMM..",
-    ".RRGGGGR......MMGGGMM.",
-    ".RRRGGRR......MMGGMMM.",
-    ".RRRRRRR......MMMMMMM.",
-    ".RRRRRR........MMMMMM.",
-    "..RRRR..........MMMM..",
-    "......................",
-    "......................",
-    "......................",
-    "......................"
-  ] },
-  { name: "Rainbow", rows: [
-    "......................",
-    "......................",
-    ".....RRRRRRRRRRRR.....",
-    "....RRRRRRRRRRRRRR....",
-    "...RRMMMMMMMMMMMMRR...",
-    "...RRMMMMMMMMMMMMRR...",
-    "..RRMMCCCCCCCCCCMMRR..",
-    "..RRMCCCCCCCCCCCCMRR..",
-    "..RRMCCSSSSSSSSCCMRR..",
-    "..RRMCCSSSSSSSSCCMRR..",
-    "..RRMCCSSVVVVSSCCMRR..",
-    "..RRMCCSSVVVVSSCCMRR..",
-    "..RRMCCSS....SSCCMRR..",
-    "..RRMCCSS....SSCCMRR..",
-    "..RRMCCSS....SSCCMRR..",
-    "...RMCCSS....SSCCR....",
-    "...RMCC........CCR....",
-    "....R............R....",
-    "......................",
-    "......................",
-    "......................",
-    "......................"
-  ] },
-  { name: "Fox", rows: [
-    "......................",
-    "...UU...........UU....",
-    "...UUU.........UUU....",
-    "...UUUUUUUUUUUUUUU....",
-    "...UUUUUUUUUUUUUUU....",
-    "...UUCCUUUUUUUCCUU....",
-    "...UCCCCUUUUUCCCCU....",
-    "...UCCUCCUUUUCCUCU....",
-    "...UUUUUUUCCCCUUUU....",
-    "...UUUUUUUCCCCUUUU....",
-    "...UUUUCCCCCCCCUUU....",
-    "....UUUUCCCCCCUUU.....",
-    "....UUUUUUUUUUUUU.....",
-    ".....UUUCCCCCUUU......",
-    "......UUUUUUUUU.......",
-    "......UU.UUU.UU.......",
-    ".....UU...U...UU......",
-    ".....CC.......CC......",
-    "......................",
-    "......................",
-    "......................",
-    "......................"
-  ] },
-  { name: "Cake", rows: [
-    "......................",
-    ".......R...R...R......",
-    ".......R...R...R......",
-    "......SSS.SSS.SSS.....",
-    ".....CCCCCCCCCCCCC....",
-    "....CCCCCCCCCCCCCCC...",
-    "...CCCCCCCCCCCCCCCCC..",
-    "...MMMMMMMMMMMMMMMMM..",
-    "...MMVVVVVVVVVVVVMM...",
-    "...MMVVVVVVVVVVVVMM...",
-    "...MMVVVVVVVVVVVVMM...",
-    "...MMMMMMMMMMMMMMMM...",
-    "...CCCCCCCCCCCCCCCC...",
-    "...CCCCCCCCCCCCCCCC...",
-    "...C.C.C.C.C.C.C.CC...",
-    "...CCCCCCCCCCCCCCCC...",
-    "...C.C.C.C.C.C.C.CC...",
-    "...CCCCCCCCCCCCCCCC...",
-    "......................",
-    "......................",
-    "......................",
-    "......................"
-  ] },
-  { name: "Robot", rows: [
-    "........................",
-    "..........SSSS..........",
-    ".........SSSSSS.........",
-    ".........SMMMMS.........",
-    ".........SMMMMS.........",
-    ".........SSSSSS.........",
-    "...........SS...........",
-    ".......GGGGGGGGGG.......",
-    "......GGGGGGGGGGGG......",
-    "......GGVVVVVVVVGG......",
-    "......GGVVVVVVVVGG......",
-    "......GGGGGGGGGGGG......",
-    "......GG......GGGG......",
-    "......GG......GGGG......",
-    ".....RRRR....RRRRRR.....",
-    ".....RRRR....RRRRRR.....",
-    ".....R..R....R....R.....",
-    ".....R..R....R....R.....",
-    "........................",
-    "........................",
-    "........................",
-    "........................",
-    "........................",
-    "........................"
-  ] },
-  { name: "Unicorn", rows: [
-    "........................",
-    ".............GG.........",
-    "............GG..........",
-    "...........GG...........",
-    "..........VVVV..........",
-    ".........VVVVVV.........",
-    "........VVCCVVVV........",
-    "........VVCCVVVV........",
-    ".......VVVVVVVVVV.......",
-    ".......VVMMVVVVVV.......",
-    "......RRVVVVVVVVVV......",
-    ".....RR.VVVVVVVVVV......",
-    "........VVVVVVVVVVV.....",
-    "........VVVVVVVVVVV.....",
-    "........VVVVVVVVVV......",
-    "........VV..VV..VV......",
-    "........VV..VV..VV......",
-    "........SS..SS..SS......",
-    "........................",
-    "........................",
-    "........................",
-    "........................",
-    "........................",
-    "........................"
-  ] },
-  { name: "Snail", rows: [
-    "........................",
-    "........................",
-    "..........CCCCCC........",
-    "........CCCCCCCCCC......",
-    ".......CCCSSSSCCCCC.....",
-    "......CCCCSSSSSSCCCC....",
-    "......CCCSSVVVVSSCCC....",
-    "......CCCSSVVVVSSCCC....",
-    "......CCCCSSSSSSCCCC....",
-    ".......CCCCCSSCCCCC.....",
-    "........CCCCCCCCCC......",
-    "..GGGG...CCCCCCCC.......",
-    ".GGGGGGGGCCCCCCC........",
-    ".GGVVGGGGGGGGGGG........",
-    ".GGGGGGGGGGGGGGG........",
-    "..GGGGGGGGGGGGG.........",
-    "...MMMMMMMMMMMM.........",
-    "...MM........MM.........",
-    "........................",
-    "........................",
-    "........................",
-    "........................",
-    "........................",
-    "........................"
-  ] },
-  { name: "Castle", rows: [
-    "........................",
-    "...SS....SSSS....SS.....",
-    "...SS....SSSS....SS.....",
-    "..SSSS..SSSSSS..SSSS....",
-    "..SSSS..SSSSSS..SSSS....",
-    "..SSSSSSSSSSSSSSSSSS....",
-    "..SSSSSSSSSSSSSSSSSS....",
-    "..SS..SSSSSSSSSS..SS....",
-    "..SS..SSSSSSSSSS..SS....",
-    "..SSSSSSRRRRRRSSSSSS....",
-    "..SSSSSSRRRRRRSSSSSS....",
-    "..SSSSSSRRRRRRSSSSSS....",
-    "..SSVVSSRRRRRRSSVVSS....",
-    "..SSVVSSRRRRRRSSVVSS....",
-    "..SSSSSSRRGGRRSSSSSS....",
-    "..SSSSSSRRGGRRSSSSSS....",
-    "..SSSSSSRRGGRRSSSSSS....",
-    "..SSSSSSSSSSSSSSSSSS....",
-    "..GGGGGGGGGGGGGGGGGG....",
-    "..GGGGGGGGGGGGGGGGGG....",
-    "........................",
-    "........................",
-    "........................",
-    "........................"
-  ] },
-  { name: "Dragon", rows: [
-    "..........................",
-    ".................RR.......",
-    "................RRRR......",
-    "..MM............R..R......",
-    "..MMMM.........RRRR.......",
-    "...MMMMMM.....MMMM........",
-    "...MMMMMMMMMMMMMMM........",
-    "....MMCCMMMMMMMMMM........",
-    "....MMCCMMMMMMMMMMM.......",
-    "....MMMMMMRRMMMMMMMM......",
-    ".....MMMMMMMMMMMMMMMM.....",
-    ".....MMMMMMMMMMMM.MMM.....",
-    "......MMMMMMMMMM...MMM....",
-    "......MMMMMMMM......MM....",
-    ".....MMMM..MMM............",
-    "....MMMM....MMM..GG.......",
-    "...MMMM......MM.GGGG......",
-    "...MMM........M.GGGG......",
-    "...VV...........GG........",
-    "...VV.....................",
-    "..........................",
-    "..........................",
-    "..........................",
-    "..........................",
-    "..........................",
-    ".........................."
-  ] },
-  { name: "Aquarium", rows: [
-    "..........................",
-    "..SSSSSSSSSSSSSSSSSSSSSS..",
-    "..S....................S..",
-    "..S..GG..........VV....S..",
-    "..S.GGGG........VVVV...S..",
-    "..S.GGGG.........VV....S..",
-    "..S..GG...CC...........S..",
-    "..S......CCCC..........S..",
-    "..S.....CCCCCC...GG....S..",
-    "..S......CCCC...GGGG...S..",
-    "..S.......CC....GGGG...S..",
-    "..S..............GG....S..",
-    "..S...VV...............S..",
-    "..S..VVVV..............S..",
-    "..S...VV.....CC........S..",
-    "..S.........CCCC.......S..",
-    "..S...MMMMMMMMMMMMMM...S..",
-    "..S...MMMMMMMMMMMMMM...S..",
-    "..S..UUUUUUUUUUUUUUUU..S..",
-    "..S.UUUUUUUUUUUUUUUUUU.S..",
-    "..SSSSSSSSSSSSSSSSSSSSSS..",
-    "..........................",
-    "..........................",
-    "..........................",
-    "..........................",
-    ".........................."
-  ] },
-  { name: "Garden", rows: [
-    "..........................",
-    "....RR......VV......RR....",
-    "...RRRR....VVVV....RRRR...",
-    "...RRRR....VVVV....RRRR...",
-    "....RR......VV......RR....",
-    "....MM......MM......MM....",
-    "....MM......MM......MM....",
-    "...........CCCC...........",
-    "..........CCCCCC..........",
-    "....SS....CCCCCC....SS....",
-    "...SSSS...CCCCCC...SSSS...",
-    "...SSSS....CCCC....SSSS...",
-    "....SS......MM......SS....",
-    "....MM......MM......MM....",
-    "....MM......MM......MM....",
-    "...MMMMMMMMMMMMMMMMMMMM...",
-    "...MMMMMMMMMMMMMMMMMMMM...",
-    "...MMMM.MMMMMMMMMM.MMMM...",
-    "..UUUUUUUUUUUUUUUUUUUUUU..",
-    "..UUUUUUUUUUUUUUUUUUUUUU..",
-    "..........................",
-    "..........................",
-    "..........................",
-    "..........................",
-    "..........................",
-    ".........................."
-  ] },
-  { name: "Party", rows: [
-    "............................",
-    "............GG..............",
-    "...........GGGG.............",
-    "..........GGGGGG............",
-    ".........GGVVVVGG...........",
-    "........GGVVVVVVGG..........",
-    ".......GGVVRRRRVVGG.........",
-    "......GGVVRRRRRRVVGG........",
-    ".....GGVVRRCCCCRRVVGG.......",
-    "....GGVVRRCCCCCCRRVVGG......",
-    "...GGVVRRCCCCCCCCRRVVGG.....",
-    "...GGVVRRCCCCCCCCRRVVGG.....",
-    "....GGVVRRCCCCCCRRVVGG......",
-    ".....GGVVRRCCCCRRVVGG.......",
-    "......GGVVRRRRRRVVGG........",
-    ".......GGVVRRRRVVGG.........",
-    "........GGVVVVVVGG..........",
-    ".........GGVVVVGG...........",
-    "..........GGGGGG............",
-    ".........SSSSSSSS...........",
-    "........SSSSSSSSSS..........",
-    ".......UU......UU...........",
-    "......UU........UU..........",
-    "............................",
-    "............................",
-    "............................",
-    "............................",
-    "............................"
-  ] },
-  { name: "Rocket", rows: [
-    "............................",
-    "............SS..............",
-    "...........SSSS.............",
-    "..........SSSSSS............",
-    "..........SSVVSS............",
-    ".........SSSSSSSS...........",
-    ".........SSVVVVSS...........",
-    "........SSSVVVVSSS..........",
-    "........SSSVVVVSSS..........",
-    "........SSSSSSSSSS..........",
-    ".......SSSSSSSSSSSS.........",
-    ".......SSSSMMMMSSSS.........",
-    ".......SSSSMMMMSSSS.........",
-    "......SSSSSSSSSSSSSS........",
-    "......SS..........SS........",
-    ".....SSS..........SSS.......",
-    ".....SSS..........SSS.......",
-    "....UUUU..........UUUU......",
-    "....UUUU..........UUUU......",
-    "....U..U..........U..U......",
-    ".........CCCCCCCC...........",
-    "........CCCCCCCCCC..........",
-    ".......CC..CCCC..CC.........",
-    "......RR..........RR........",
-    "......RR..........RR........",
-    "............................",
-    "............................",
-    "............................"
-  ] }
-];
 
 export function parseRows(rows) {
   const h = rows.length;
@@ -727,6 +25,69 @@ export function parseRows(rows) {
     pixels.push(line);
   }
   return { w, h, pixels, counts, colorList: colorSet };
+}
+
+
+export function pictureMetrics(pixels) {
+  const h = pixels.length, w = pixels[0].length;
+  let r0 = h, c0 = w, r1 = -1, c1 = -1, n = 0, edges = 0, regions = 0;
+  const colors = new Set();
+  const seen = new Set();
+  const key = (r, c) => r + "," + c;
+  for (let r = 0; r < h; r++) {
+    for (let c = 0; c < w; c++) {
+      const col = pixels[r][c];
+      if (!col) continue;
+      colors.add(col);
+      n++;
+      if (r < r0) r0 = r; if (r > r1) r1 = r;
+      if (c < c0) c0 = c; if (c > c1) c1 = c;
+      if (c + 1 < w && pixels[r][c + 1] && pixels[r][c + 1] !== col) edges++;
+      if (r + 1 < h && pixels[r + 1][c] && pixels[r + 1][c] !== col) edges++;
+    }
+  }
+  const flood = (r0, c0, color) => {
+    const st = [[r0, c0]];
+    seen.add(key(r0, c0));
+    while (st.length) {
+      const [r, c] = st.pop();
+      for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const rr = r + dr, cc = c + dc;
+        if (rr < 0 || cc < 0 || rr >= h || cc >= w) continue;
+        if (pixels[rr][cc] !== color) continue;
+        const k = key(rr, cc);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        st.push([rr, cc]);
+      }
+    }
+  };
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    if (pixels[r][c] && !seen.has(key(r, c))) { regions++; flood(r, c, pixels[r][c]); }
+  }
+  const contentW = r1 < 0 ? 0 : (c1 - c0 + 1);
+  const contentH = r1 < 0 ? 0 : (r1 - r0 + 1);
+  return {
+    w, h, contentW, contentH, area: contentW * contentH,
+    pixels: n, colors: colors.size, edges, regions,
+    detail: edges + regions * 2,
+  };
+}
+
+/** Target picture size / colour count for a 1-based level number. */
+export function pictureTarget(levelNo) {
+  if (levelNo <= 5) return { w: 10 + levelNo, h: 10 + Math.min(2, levelNo), colors: 2, minPixels: 50 + levelNo * 8, minDetail: 8 + levelNo };
+  if (levelNo <= 10) return { w: 13 + (levelNo - 5), h: 13 + (levelNo - 5), colors: levelNo <= 7 ? 3 : (levelNo === 10 ? 4 : 3), minPixels: 90 + (levelNo - 5) * 18, minDetail: 14 + (levelNo - 5) * 3 };
+  if (levelNo <= 20) return { w: 16 + Math.floor((levelNo - 10) * 0.4), h: 16 + Math.floor((levelNo - 10) * 0.8), colors: levelNo < 17 ? 4 : 5, minPixels: 180 + (levelNo - 10) * 22, minDetail: 30 + (levelNo - 10) * 5 };
+  if (levelNo <= 30) return { w: 21 + Math.floor((levelNo - 20) * 0.7), h: 22 + Math.floor((levelNo - 20) * 0.8), colors: Math.min(8, 5 + Math.floor((levelNo - 20) / 3)), minPixels: 400 + (levelNo - 20) * 30, minDetail: 80 + (levelNo - 20) * 6 };
+  const after = levelNo - 30;
+  return {
+    w: 28,
+    h: 32,
+    colors: 8,
+    minPixels: 896,
+    minDetail: 180 + after * 4,
+  };
 }
 
 function shuffle(arr, rng) {
@@ -796,109 +157,108 @@ function ring(g, cx, cy, rOut, rIn, ch) {
 const PROC_PAL = ["R", "C", "M", "P", "G", "V", "S", "U"];
 
 export function generateProcedural(index, rng) {
-  const after = index - 30;
-  const size = Math.min(28, 16 + Math.floor(after / 3));
-  // Ramp colour count: 4 from the first procedural level, up to all 8 later.
-  const nCol = Math.min(8, 4 + Math.floor(after / 5));
-  const colors = [];
-  const used = new Set();
-  // Prefer a spread-out hue set so neighbouring colours stay easy to tell apart.
+  const target = pictureTarget(index + 1);
+  const nCol = target.colors;
   const order = ["R", "G", "M", "S", "V", "U", "C", "P"];
-  const shuffled = order.slice().sort((a, b) => rng() - 0.5);
-  // Take every other starting offset to increase hue gaps, then fill.
-  const start = Math.floor(rng() * shuffled.length);
-  for (let i = 0; i < shuffled.length && colors.length < nCol; i++) {
-    const ch = shuffled[(start + i * 3) % shuffled.length];
-    if (used.has(ch)) continue;
-    used.add(ch);
-    colors.push(ch);
+  const colors = [];
+  const start = Math.floor(rng() * order.length);
+  for (let i = 0; i < order.length && colors.length < nCol; i++) {
+    colors.push(order[(start + i * 3) % order.length]);
   }
-  for (const ch of PROC_PAL) {
-    if (colors.length >= nCol) break;
-    if (used.has(ch)) continue;
-    used.add(ch);
-    colors.push(ch);
-  }
-  const w = size, h = size;
-  const g = blank(w, h);
-  const kind = Math.floor(rng() * 6);
+  for (const ch of PROC_PAL) if (colors.length < nCol && !colors.includes(ch)) colors.push(ch);
 
-  if (kind === 0) {
-    // concentric rings
+  const w = target.w, h = target.h;
+  const paint = (kind) => {
+    const g = blank(w, h);
     const cx = (w - 1) / 2, cy = (h - 1) / 2;
-    const maxR = Math.min(w, h) / 2 - 1;
-    const layers = nCol;
-    for (let i = 0; i < layers; i++) {
-      const rOut = maxR * (1 - i / (layers + 0.3));
-      const rIn = maxR * (1 - (i + 1) / (layers + 0.3));
-      ring(g, cx, cy, rOut, Math.max(0, rIn), colors[i]);
-    }
-  } else if (kind === 1) {
-    // symmetric blobs
-    const blobs = 3 + nCol;
-    for (let i = 0; i < blobs; i++) {
-      const ch = colors[i % nCol];
-      const cx = 2 + rng() * (w / 2 - 2);
-      const cy = 2 + rng() * (h - 4);
-      const rad = 2 + rng() * (size / 6);
-      fillDisk(g, cx, cy, rad, ch);
-      fillDisk(g, w - 1 - cx, cy, rad, ch);
-    }
-  } else if (kind === 2) {
-    // flower / motif
-    const cx = (w - 1) / 2, cy = (h - 1) / 2;
-    fillDisk(g, cx, cy, size / 6, colors[0]);
-    const petals = 5 + (nCol % 3);
-    for (let i = 0; i < petals; i++) {
-      const a = (Math.PI * 2 * i) / petals;
-      const px = cx + Math.cos(a) * (size / 3.2);
-      const py = cy + Math.sin(a) * (size / 3.2);
-      fillDisk(g, px, py, size / 6.5, colors[1 + (i % (nCol - 1))]);
-    }
-    if (nCol > 2) fillDisk(g, cx, cy, size / 10, colors[2]);
-  } else if (kind === 3) {
-    // castle-like blocks + frame
-    fillRect(g, 1, 1, w - 2, h - 2, colors[0]);
-    fillRect(g, 3, 3, w - 6, h - 6, colors[1 % nCol]);
-    if (nCol > 2) fillRect(g, 5, 5, w - 10, h - 10, colors[2]);
-    const tw = Math.max(2, Math.floor(w / 7));
-    for (let i = 0; i < 4; i++) {
-      const x = 2 + i * Math.floor((w - 4) / 4);
-      fillRect(g, x, 1, tw, Math.floor(h / 4), colors[i % nCol]);
-    }
-    if (nCol > 3) fillDisk(g, w / 2, h * 0.65, size / 8, colors[3]);
-  } else if (kind === 4) {
-    // wavy stripes
-    for (let r = 0; r < h; r++) {
-      for (let c = 0; c < w; c++) {
-        const wave = Math.sin((c / w) * Math.PI * 2 + r * 0.2) * 2;
+    if (kind === 0) {
+      const maxR = Math.min(w, h) / 2 - 0.5;
+      for (let i = 0; i < nCol; i++) {
+        const rOut = maxR * (1 - i / (nCol + 0.2));
+        const rIn = maxR * (1 - (i + 1) / (nCol + 0.2));
+        ring(g, cx, cy, rOut, Math.max(0, rIn), colors[i]);
+      }
+    } else if (kind === 1) {
+      fillRect(g, 1, 1, w - 2, h - 2, colors[0]);
+      const blobs = 6 + nCol * 2;
+      for (let i = 0; i < blobs; i++) {
+        fillDisk(g, 2 + rng() * (w - 4), 2 + rng() * (h - 4), 1.6 + rng() * (Math.min(w, h) / 7), colors[i % nCol]);
+      }
+    } else if (kind === 2) {
+      fillDisk(g, cx, cy, Math.min(w, h) / 6, colors[0]);
+      const petals = 6 + (nCol % 3);
+      for (let i = 0; i < petals; i++) {
+        const a = (Math.PI * 2 * i) / petals;
+        fillDisk(g, cx + Math.cos(a) * (Math.min(w, h) / 3.1), cy + Math.sin(a) * (Math.min(w, h) / 3.1), Math.min(w, h) / 6.2, colors[1 + (i % (nCol - 1))]);
+      }
+      if (nCol > 2) fillDisk(g, cx, cy, Math.min(w, h) / 10, colors[2]);
+    } else if (kind === 3) {
+      fillRect(g, 1, 1, w - 2, h - 2, colors[0]);
+      fillRect(g, 3, 3, w - 6, h - 6, colors[1 % nCol]);
+      if (nCol > 2) fillRect(g, 5, 5, w - 10, h - 10, colors[2]);
+      const tw = Math.max(2, Math.floor(w / 7));
+      for (let i = 0; i < 6; i++) fillRect(g, 2 + i * Math.floor((w - 4) / 6), 1, tw, Math.floor(h / 4), colors[i % nCol]);
+      if (nCol > 3) fillDisk(g, w / 2, h * 0.65, Math.min(w, h) / 8, colors[3]);
+      if (nCol > 4) fillDisk(g, w * 0.3, h * 0.7, Math.min(w, h) / 10, colors[4]);
+    } else if (kind === 4) {
+      for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+        const wave = Math.sin((c / w) * Math.PI * 3 + r * 0.18) * 2;
         const band = Math.floor(((r + wave + h) * nCol) / h) % nCol;
-        if (c > 0 && c < w - 1 && r > 0 && r < h - 1) g[r][c] = colors[Math.abs(band) % nCol];
+        g[r][c] = colors[Math.abs(band) % nCol];
+      }
+    } else {
+      fillRect(g, 0, Math.floor(h * 0.7), w, h, colors[nCol - 1]);
+      fillDisk(g, cx, cy, Math.min(w, h) / 3.0, colors[0]);
+      fillDisk(g, cx, cy - Math.min(w, h) / 4, Math.min(w, h) / 5.4, colors[0]);
+      if (nCol > 1) {
+        fillDisk(g, cx - Math.min(w, h) / 10, cy - Math.min(w, h) / 4, 1.6, colors[1]);
+        fillDisk(g, cx + Math.min(w, h) / 10, cy - Math.min(w, h) / 4, 1.6, colors[1]);
+      }
+      for (let i = 0; i < 8 + nCol; i++) {
+        fillDisk(g, 2 + rng() * (w - 4), 2 + rng() * (h - 4), 1.2 + rng() * 2, colors[i % nCol]);
       }
     }
-  } else {
-    // creature-ish: body + spots + legs
-    const cx = (w - 1) / 2, cy = (h - 1) / 2;
-    fillDisk(g, cx, cy, size / 3.1, colors[0]);
-    fillDisk(g, cx, cy - size / 4, size / 5.5, colors[0]);
-    if (nCol > 1) {
-      fillDisk(g, cx - size / 10, cy - size / 4, 1.4, colors[1]);
-      fillDisk(g, cx + size / 10, cy - size / 4, 1.4, colors[1]);
+    // Guarantee every chosen colour appears, and add shading speckles for detail.
+    const present = new Set();
+    for (const row of g) for (const ch of row) if (ch && ch !== ".") present.add(ch);
+    for (let i = 0; i < nCol; i++) {
+      if (present.has(colors[i])) continue;
+      const x = 2 + Math.floor(rng() * (w - 4));
+      const y = 2 + Math.floor(rng() * (h - 4));
+      fillDisk(g, x, y, 1.8, colors[i]);
     }
-    for (let i = 0; i < 6; i++) {
-      fillDisk(g, cx + (rng() - 0.5) * size / 2, cy + (rng() - 0.3) * size / 3, 1.2 + rng(), colors[(2 + i) % nCol]);
+    const extra = 8 + Math.floor((index - 30) / 2);
+    for (let i = 0; i < extra; i++) {
+      setp(g, 1 + Math.floor(rng() * (w - 2)), 1 + Math.floor(rng() * (h - 2)), colors[i % nCol]);
     }
-    for (let i = 0; i < 4; i++) {
-      const x = cx - size / 4 + (i % 2) * (size / 2);
-      const y = cy + size / 3.5;
-      fillRect(g, Math.round(x) - 1, Math.round(y), 2, Math.floor(size / 8), colors[nCol - 1]);
+    return g;
+  };
+
+  let best = null, bestScore = -1;
+  for (let k = 0; k < 8; k++) {
+    const g = paint(k % 6);
+    const parsed = parseRows(g.map((r) => r.join("")));
+    const m = pictureMetrics(parsed.pixels);
+    const score = m.pixels + m.detail * 2 + m.colors * 40;
+    const ok = m.colors >= target.colors && m.pixels >= target.minPixels && m.detail >= target.minDetail;
+    if (ok && score > bestScore) { best = g; bestScore = score; break; }
+    if (score > bestScore) { best = g; bestScore = score; }
+  }
+  // Fill any leftover holes so later procedural levels never shrink in pixel count.
+  const bg = colors[0];
+  for (const row of best) {
+    for (let c = 0; c < row.length; c++) if (!row[c] || row[c] === ".") row[c] = bg;
+  }
+  // Recolor the outer two rings to the background colour so most other
+  // colours start buried, the same way handmade levels get a hidden core.
+  const hh = best.length, ww = best[0].length;
+  for (let r = 0; r < hh; r++) {
+    for (let c = 0; c < ww; c++) {
+      const d = Math.min(r, c, hh - 1 - r, ww - 1 - c);
+      if (d <= 1) best[r][c] = bg;
     }
   }
-
-  // Trim completely empty borders but keep at least 14
-  const rows = g.map((r) => r.join(""));
-  const name = "Pattern " + (index - 29);
-  return { name, rows };
+  return { name: "Pattern " + (index - 29), rows: best.map((r) => r.join("")) };
 }
 
 export function buildLevel(index, seed) {

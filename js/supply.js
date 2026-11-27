@@ -260,6 +260,77 @@ export function packColumns(parsed, levelIndex, rng) {
     }
   }
 
+  // From L8, leave exactly one legal first-layer top so a greedy "send every
+  // free column" parks leftovers and fills the rack. Early levels stay open.
+  if (levelNo >= 8) {
+    const legal = [];
+    for (let c = 0; c < nCols; c++) {
+      if (cols[c][0] && firstColors.has(cols[c][0].color)) legal.push(c);
+    }
+    const keep = legal.length ? legal[0] : -1;
+    for (const c of legal) {
+      if (c === keep) continue;
+      let swapped = false;
+      // Only swap with a buried (non-top) hidden colour so we don't
+      // just move a trap top onto another column and create a new legal top.
+      for (let d = 0; d < nCols && !swapped; d++) {
+        for (let i = 1; i < cols[d].length; i++) {
+          if (!cols[d][i] || firstColors.has(cols[d][i].color)) continue;
+          const tmp = cols[c][0]; cols[c][0] = cols[d][i]; cols[d][i] = tmp;
+          swapped = true;
+          break;
+        }
+      }
+    }
+  }
+
+  // From L8, a single useful send should not peel the whole shell in one lap,
+  // or a greedy player would expose buried colours before leftovers park.
+  if (levelNo >= 8) {
+    const cap = levelNo < 15 ? 3 : levelNo < 22 ? 5 : 6;
+    for (const col of cols) {
+      const top = col[0];
+      if (!top || !firstColors.has(top.color)) continue;
+      if (top.count <= cap) continue;
+      const extra = top.count - cap;
+      top.count = cap;
+      const buried = col.find((b, i) => i > 0 && b.color === top.color && !b.linkId);
+      if (buried) buried.count += extra;
+      else if (col.length < maxDepth) col.splice(Math.min(2, col.length), 0, makeBob(top.color, extra));
+    }
+  }
+
+  // From L8, the second bobbin in a trap column should also be a hidden
+  // colour, and the legal column's follow-up first-layer bobbin stays small,
+  // so a greedy player fills the rack before the shell cracks.
+  if (levelNo >= 8) {
+    let keepCol = -1;
+    for (let c = 0; c < nCols; c++) {
+      if (cols[c][0] && firstColors.has(cols[c][0].color)) { keepCol = c; break; }
+    }
+    const cap2 = levelNo < 15 ? 3 : 5;
+    if (keepCol >= 0 && cols[keepCol][1] && firstColors.has(cols[keepCol][1].color) && cols[keepCol][1].count > cap2) {
+      const extra = cols[keepCol][1].count - cap2;
+      cols[keepCol][1].count = cap2;
+      const later = cols[keepCol].find((b, i) => i > 1 && b.color === cols[keepCol][1].color && !b.linkId);
+      if (later) later.count += extra;
+    }
+    for (let c = 0; c < nCols; c++) {
+      if (c === keepCol) continue;
+      if (cols[c][1] && !firstColors.has(cols[c][1].color)) continue;
+      let swapped = false;
+      for (let d = 0; d < nCols && !swapped; d++) {
+        for (let i = 2; i < cols[d].length; i++) {
+          if (!cols[d][i] || firstColors.has(cols[d][i].color)) continue;
+          if (!cols[c][1]) { cols[c].push(cols[d][i]); cols[d].splice(i, 1); }
+          else { const tmp = cols[c][1]; cols[c][1] = cols[d][i]; cols[d][i] = tmp; }
+          swapped = true;
+          break;
+        }
+      }
+    }
+  }
+
   // Linked pairs from level 8: join two adjacent column tops (or same-depth neighbours).
   if (levelNo >= LINKED_FROM && nCols >= 2) {
     const pairs = levelNo >= 22 ? 2 : 1;
