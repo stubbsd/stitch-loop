@@ -95,26 +95,30 @@ function drawTrack(ctx, game) {
   ctx.lineWidth = 8 * s;
   ctx.stroke();
 
-  // U-shaped entry gate on the bottom rail, opening to the RIGHT
-  // so bobbins enter and travel right along the bottom (counter-clockwise).
+  ctx.restore();
+}
+
+export function drawGate(ctx, game) {
+  if (!game.path || !game.layout) return;
+  const { trackStroke, scale: s = 1 } = game.layout;
+  const entry = game.path.at(game.path.entryDist);
   const post = 6 * s;
   const arm = 22 * s;
   const gap = trackStroke * 0.95;
   const gx = entry.x - post * 0.35;
   const topY = entry.y - gap / 2 - post;
+  ctx.save();
   ctx.fillStyle = "#FFC94A";
   ctx.strokeStyle = "#C49200";
   ctx.lineWidth = 1.2 * s;
-  // top arm
+  // U-shaped entry gate, opening to the RIGHT. Drawn AFTER bobbins
+  // so they pass under it like a tube.
   roundRect(ctx, gx, topY, arm, post, 2 * s);
   ctx.fill(); ctx.stroke();
-  // bottom arm
   roundRect(ctx, gx, entry.y + gap / 2, arm, post, 2 * s);
   ctx.fill(); ctx.stroke();
-  // left sill
   roundRect(ctx, gx, topY, post, gap + post * 2, 2 * s);
   ctx.fill(); ctx.stroke();
-  // chevron pointing RIGHT along the bottom rail
   ctx.fillStyle = "#FFE08A";
   ctx.beginPath();
   const ex = entry.x + 12 * s, ey = entry.y;
@@ -123,7 +127,6 @@ function drawTrack(ctx, game) {
   ctx.lineTo(ex - 6 * s, ey + 7 * s);
   ctx.closePath();
   ctx.fill();
-
   ctx.restore();
 }
 
@@ -168,6 +171,19 @@ function drawMeter(ctx, game) {
   ctx.fillText(`${free}/${cap}`, x + w / 2, y + h - 12 * s);
 }
 
+function contentRect(game) {
+  const { cell, picX, picY } = game.layout;
+  const pic = game.picture;
+  const box = (game.layout && game.layout.content) || { c0: 0, r0: 0, w: pic.w, h: pic.h };
+  return {
+    box,
+    x: picX + box.c0 * cell,
+    y: picY + box.r0 * cell,
+    w: box.w * cell,
+    h: box.h * cell,
+  };
+}
+
 function drawPicture(ctx, game, t) {
   const { cell, picX, picY } = game.layout;
   const pic = game.picture;
@@ -175,19 +191,21 @@ function drawPicture(ctx, game, t) {
   const gap = Math.max(0.6, cell * 0.08);
   const s = cell - gap;
   const glow = game.won ? 0.35 + Math.sin((t || 0) * 4) * 0.1 : 0;
+  const plate = contentRect(game);
 
   if (game.won) {
     ctx.save();
     ctx.shadowColor = "rgba(255, 230, 140, 0.8)";
     ctx.shadowBlur = 28;
-    roundRect(ctx, picX - 6, picY - 6, pic.w * cell + 12, pic.h * cell + 12, 10);
+    roundRect(ctx, plate.x - 6, plate.y - 6, plate.w + 12, plate.h + 12, 10);
     ctx.fillStyle = "rgba(255, 230, 140, 0.12)";
     ctx.fill();
     ctx.restore();
   }
 
-  // Fabric plate
-  roundRect(ctx, picX - 4, picY - 4, pic.w * cell + 8, pic.h * cell + 8, 8);
+  // Fabric plate behind the visible art only, so the picture can sit large
+  // inside the track without a wide empty grid around it.
+  roundRect(ctx, plate.x - 4, plate.y - 4, plate.w + 8, plate.h + 8, 8);
   ctx.fillStyle = "#10182C";
   ctx.fill();
 
@@ -198,8 +216,12 @@ function drawPicture(ctx, game, t) {
       const color = pic.color[r][c];
       const filled = pic.filled[r][c];
       if (!color) {
-        ctx.fillStyle = "#0C1324";
-        ctx.fillRect(x, y, s, s);
+        const box = plate.box;
+        const inside = r >= box.r0 && r <= box.r0 + box.h - 1 && c >= box.c0 && c <= box.c0 + box.w - 1;
+        if (inside) {
+          ctx.fillStyle = "#0C1324";
+          ctx.fillRect(x, y, s, s);
+        }
         continue;
       }
       if (filled) {
@@ -295,7 +317,8 @@ function drawTrackBobbins(ctx, game) {
   ctx.restore();
   for (const b of game.track) {
     const pt = game.path.at(b.pos);
-    drawBobbin(ctx, pt.x, pt.y, b.color, b.count, scale, 0, { empty: b.count <= 0 });
+    const ang = (pt.angle || 0);
+    drawBobbin(ctx, pt.x, pt.y, b.color, b.count, scale, ang, { empty: b.count <= 0 });
   }
 }
 
@@ -304,16 +327,15 @@ function drawBobbin(ctx, x, y, color, count, scale = 1, angle = 0) {
   const rad = bobbinRadius(count) * scale;
   ctx.save();
   ctx.translate(x, y);
-  // Spool may follow the rail; the count badge is always drawn upright
-  // in screen space (see restore below) so numbers never go sideways.
-  ctx.save();
-  if (angle) ctx.rotate(angle);
-
-  // drop shadow
+  // Shadow and the count badge stay in screen space so the number is
+  // always upright, even while the spool rolls with the rail at corners.
   ctx.beginPath();
   ctx.arc(1, 3, rad, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(0,0,0,0.4)";
   ctx.fill();
+
+  ctx.save();
+  if (angle) ctx.rotate(angle);
 
   // wood flange
   const wood = ctx.createRadialGradient(-rad * 0.3, -rad * 0.35, rad * 0.1, 0, 0, rad);
@@ -413,8 +435,7 @@ function drawParticles(ctx, game) {
 }
 
 function drawWinGlow(ctx, game, t) {
-  const { picX, picY, cell } = game.layout;
-  const pic = game.picture;
+  const plate = contentRect(game);
   const pulse = 0.45 + Math.sin(t * 5) * 0.2;
   ctx.save();
   ctx.globalAlpha = pulse;
@@ -422,7 +443,7 @@ function drawWinGlow(ctx, game, t) {
   ctx.lineWidth = 4 * (game.layout.scale || 1);
   ctx.shadowColor = "#FFE08A";
   ctx.shadowBlur = 18 * (game.layout.scale || 1);
-  roundRect(ctx, picX - 8, picY - 8, pic.w * cell + 16, pic.h * cell + 16, 12);
+  roundRect(ctx, plate.x - 8, plate.y - 8, plate.w + 16, plate.h + 16, 12);
   ctx.stroke();
   ctx.restore();
 }

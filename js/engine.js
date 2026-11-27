@@ -278,7 +278,8 @@ export class Game {
       const rawTravel = dest - b.pos;
       b.prevPos = b.pos;
       if (dest >= total - 1e-9) {
-        b.pos = 0;
+        b.pos = dest - total;
+        if (b.pos < 0) b.pos = 0;
         b.travelled = total;
         b.lapDone = true;
         finished.push(b);
@@ -886,27 +887,51 @@ export class Game {
   }
 }
 
-export function computeLayout(canvasW, canvasH, picW, picH) {
+/** Bounding box of coloured cells, used so the visible art fills the track. */
+export function pictureContentBox(pic) {
+  if (!pic) return { c0: 0, r0: 0, w: 1, h: 1 };
+  const grid = pic.color || pic.pixels;
+  let r0 = pic.h, r1 = -1, c0 = pic.w, c1 = -1;
+  for (let r = 0; r < pic.h; r++) {
+    for (let c = 0; c < pic.w; c++) {
+      if (grid && grid[r] && grid[r][c]) {
+        if (r < r0) r0 = r;
+        if (r > r1) r1 = r;
+        if (c < c0) c0 = c;
+        if (c > c1) c1 = c;
+      }
+    }
+  }
+  if (r1 < 0) return { c0: 0, r0: 0, w: pic.w, h: pic.h };
+  return { c0, r0, w: c1 - c0 + 1, h: r1 - r0 + 1 };
+}
+
+export function computeLayout(canvasW, canvasH, picW, picH, content) {
   const scale = canvasW / 390;
-  const meterW = 44 * scale;
+  const meterW = 40 * scale;
   const padL = 8 * scale;
-  const padT = 34 * scale;
-  const padR = 34 * scale;
-  const padB = 48 * scale;
+  const padT = 20 * scale;
+  const padR = 16 * scale;
+  const padB = 30 * scale;
   const trackStroke = 26 * scale;
   const loop = {
-    x: padL + meterW + 10 * scale,
+    x: padL + meterW + 8 * scale,
     y: padT,
-    w: canvasW - padL - meterW - 10 * scale - padR,
+    w: canvasW - padL - meterW - 8 * scale - padR,
     h: canvasH - padT - padB,
     r: 0,
   };
   loop.r = Math.min(44 * scale, loop.w * 0.16, loop.h * 0.16);
-  const innerPad = Math.max(trackStroke / 2 + 10 * scale, loop.r + 6 * scale);
-  const innerW = loop.w - innerPad * 2;
-  const innerH = loop.h - innerPad * 2;
-  const cell = Math.min(innerW / picW, innerH / picH);
-  const picX = loop.x + (loop.w - cell * picW) / 2;
-  const picY = loop.y + (loop.h - cell * picH) / 2;
-  return { canvasW, canvasH, meterW, pad: padT, padL, padT, padR, padB, trackStroke, loop, cell, picX, picY, picW, picH, scale };
+  // Bobbins are centred on the path, so the inner art only needs to clear
+  // the bobbin radius plus a small gap — not the corner radius.
+  const innerPad = 29 * scale + 8 * scale;
+  const innerW = Math.max(8, loop.w - innerPad * 2);
+  const innerH = Math.max(8, loop.h - innerPad * 2);
+  const box = (content && content.w && content.h)
+    ? content
+    : { c0: 0, r0: 0, w: picW, h: picH };
+  const cell = Math.min(innerW / box.w, innerH / box.h);
+  const picX = loop.x + (loop.w - cell * box.w) / 2 - box.c0 * cell;
+  const picY = loop.y + (loop.h - cell * box.h) / 2 - box.r0 * cell;
+  return { canvasW, canvasH, meterW, pad: padT, padL, padT, padR, padB, trackStroke, loop, cell, picX, picY, picW, picH, scale, content: box };
 }

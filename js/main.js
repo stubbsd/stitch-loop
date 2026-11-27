@@ -1,12 +1,42 @@
-import { Game, computeLayout, setLevelBuilder } from "./engine.js";
+import { Game, computeLayout, pictureContentBox, setLevelBuilder } from "./engine.js";
 import { buildSolvableLevel } from "./solver.js";
 setLevelBuilder(buildSolvableLevel);
 import { loadSave, writeSave, clearSave } from "./storage.js";
 import { setSoundEnabled, stitchTick, whoosh, winChime, shakeClick } from "./audio.js";
-import { resizeCanvas, drawFrame } from "./render.js";
+import { resizeCanvas, drawFrame, drawGate } from "./render.js";
 import { fitGame, bindUI, renderChrome, shakeEl, attachPositions, renderFlights } from "./ui.js";
 
 const canvas = document.getElementById("stage");
+
+function paintGateOverlay() {
+  const overlay = document.getElementById("gate-layer");
+  const stage = document.getElementById("stage");
+  const wrap = document.getElementById("stage-wrap");
+  const gameEl = document.getElementById("game");
+  if (!overlay || !stage || !wrap || !gameEl || !game.layout || !game.path) {
+    if (overlay) {
+      const octx = overlay.getContext("2d");
+      if (octx) octx.clearRect(0, 0, overlay.width, overlay.height);
+    }
+    return;
+  }
+  const wr = wrap.getBoundingClientRect();
+  const gr = gameEl.getBoundingClientRect();
+  const s = gr.width / 390 || 1;
+  overlay.style.left = ((wr.left - gr.left) / s) + "px";
+  overlay.style.top = ((wr.top - gr.top) / s) + "px";
+  overlay.style.width = (wr.width / s) + "px";
+  overlay.style.height = (wr.height / s) + "px";
+  if (overlay.width !== stage.width || overlay.height !== stage.height) {
+    overlay.width = stage.width;
+    overlay.height = stage.height;
+  }
+  const octx = overlay.getContext("2d");
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  // Drawn above the flight layer so arriving bobbins pass under the tube.
+  drawGate(octx, game);
+}
+
 const ctx = canvas.getContext("2d");
 const game = new Game();
 
@@ -14,7 +44,7 @@ function layoutNow() {
   fitGame();
   const { w, h } = resizeCanvas(canvas);
   if (game.picture) {
-    game.setLayout(computeLayout(w, h, game.picture.w, game.picture.h));
+    game.setLayout(computeLayout(w, h, game.picture.w, game.picture.h, pictureContentBox(game.picture)));
   }
 }
 
@@ -94,6 +124,7 @@ function loop(now) {
   }
   if (game.layout) drawFrame(ctx, game, now / 1000);
   renderFlights(game);
+  paintGateOverlay();
   accSave += dt;
   if (accSave > 1.5) { accSave = 0; persist(); }
   requestAnimationFrame(loop);

@@ -175,7 +175,7 @@ button {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  margin: 0 0 6px;
+  margin: 0 0 2px;
   overflow: hidden;
 }
 #stage {
@@ -188,8 +188,8 @@ button {
 #rack-wrap {
   position: relative;
   flex: none;
-  margin: 2px 14px 8px;
-  padding: 16px 8px 10px 8px;
+  margin: 2px 8px 4px;
+  padding: 14px 6px 8px 6px;
   z-index: 4;
   background: rgba(6, 10, 22, 0.55);
   border: 1px solid rgba(255,255,255,0.07);
@@ -198,7 +198,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
 }
 .rack-label {
   position: absolute;
@@ -218,16 +218,18 @@ button {
 #rack {
   display: flex;
   justify-content: center;
-  gap: 8px;
-  min-height: 52px;
+  gap: 6px;
+  min-height: 56px;
   position: relative;
-  flex: none;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .slot {
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
   border-radius: 14px;
-  flex: none;
+  flex: 0 1 56px;
+  min-width: 44px;
   background: linear-gradient(180deg, #121A32, #0B1020);
   border: 1px solid rgba(255,255,255,0.12);
   box-shadow: inset 0 2px 6px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.04);
@@ -253,7 +255,7 @@ button {
 }
 
 #board {
-  padding: 0 8px 0;
+  padding: 0 6px 0;
   display: flex;
   justify-content: center;
   align-items: flex-end;
@@ -261,30 +263,35 @@ button {
   position: relative;
   z-index: 4;
   flex: none;
-  min-height: 118px;
+  min-height: 176px;
 }
 #supply {
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  gap: 14px;
+  gap: 16px;
   position: relative;
-  padding: 8px 6px 4px;
-  min-height: 110px;
+  padding: 6px 4px 2px;
+  min-height: 168px;
+  width: 100%;
 }
+#supply[data-cols="3"] { gap: 22px; }
+#supply[data-cols="4"] { gap: 12px; }
+#supply[data-cols="5"] { gap: 6px; }
 .column {
   position: relative;
-  width: 58px;
-  height: 110px;
+  width: 70px;
+  height: 168px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   touch-action: manipulation;
 }
+#supply[data-cols="5"] .column { width: 66px; }
 .column .stack {
   position: relative;
-  width: 52px;
-  height: 100px;
+  width: 66px;
+  height: 156px;
 }
 .stack-item {
   position: absolute;
@@ -299,12 +306,12 @@ button {
 }
 .stack-item.peek {
   z-index: 1;
-  opacity: 0.9;
-  filter: brightness(0.85);
+  opacity: 1;
+  filter: brightness(0.62) saturate(0.92);
 }
-.stack-item.peek[data-depth="1"] { bottom: 14px; z-index: 4; transform: translateX(-50%) scale(0.92); }
-.stack-item.peek[data-depth="2"] { bottom: 26px; z-index: 3; transform: translateX(-50%) scale(0.84); }
-.stack-item.peek[data-depth="3"] { bottom: 36px; z-index: 2; transform: translateX(-50%) scale(0.76); }
+.stack-item.peek[data-depth="1"] { bottom: 30px; z-index: 4; transform: translateX(-50%) scale(0.96); }
+.stack-item.peek[data-depth="2"] { bottom: 56px; z-index: 3; transform: translateX(-50%) scale(0.92); }
+.stack-item.peek[data-depth="3"] { bottom: 80px; z-index: 2; transform: translateX(-50%) scale(0.88); }
 .stack-item.revealing {
   animation: reveal-pop 0.35s ease;
 }
@@ -315,23 +322,28 @@ button {
 }
 .depth-badge {
   position: absolute;
-  right: -6px;
+  right: -2px;
   top: auto;
-  bottom: 48px;
-  min-width: 16px;
-  height: 16px;
+  bottom: 96px;
+  min-width: 20px;
+  height: 20px;
   border-radius: 999px;
   background: #182448;
-  border: 1px solid rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.28);
   color: #E8EEF8;
   font-family: "Fredoka", sans-serif;
-  font-weight: 650;
-  font-size: 10px;
+  font-weight: 700;
+  font-size: 12px;
   display: grid;
   place-items: center;
   z-index: 8;
-  padding: 0 4px;
+  padding: 0 5px;
 }
+.column[data-depth="2"] .depth-badge { bottom: 94px; }
+.column[data-depth="3"] .depth-badge { bottom: 118px; }
+.column[data-depth="4"] .depth-badge,
+.column[data-depth="5"] .depth-badge,
+.column[data-depth="6"] .depth-badge { bottom: 140px; }
 .link-bar {
   position: absolute;
   height: 6px;
@@ -345,8 +357,8 @@ button {
 
 #rack-wrap .reward-btn,
 .reward-btn {
-  width: 48px;
-  height: 58px;
+  width: 44px;
+  height: 56px;
   border-radius: 16px;
   background: linear-gradient(180deg, #2A4A38, #163024);
   border: 1px solid rgba(90, 255, 170, 0.35);
@@ -392,7 +404,7 @@ button {
 
 #dock {
   position: relative;
-  height: 84px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -434,8 +446,8 @@ button {
 }
 .settings-btn {
   position: absolute;
-  right: 16px;
-  bottom: 20px;
+  right: 12px;
+  bottom: 10px;
   width: 44px;
   height: 44px;
   border-radius: 14px;
@@ -445,12 +457,15 @@ button {
 
 .bobbin.mystery { --c: #6A738C; --c-light: #C9D0DE; --c-dark: #3A4258; --c-deep: #1A2030; }
 
-.bobbin { opacity: 0.35; }
+/* DOM bobbins (supply, rack, flights) are full brightness.
+   Buried supply bobbins are darkened via .stack-item.peek instead. */
+.bobbin { opacity: 1; }
+.slot .bobbin { opacity: 1; filter: none; }
 
 .reward-btn {
-  width: 54px;
-  height: 68px;
-  border-radius: 18px;
+  width: 44px;
+  height: 56px;
+  border-radius: 16px;
   background: linear-gradient(180deg, #2A4A38, #163024);
   border: 1px solid rgba(90, 255, 170, 0.35);
   box-shadow: 0 4px 14px rgba(45, 255, 142, 0.18), 0 2px 8px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.16);
@@ -486,7 +501,7 @@ button {
 
 #dock {
   position: relative;
-  height: 100px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -564,8 +579,8 @@ button {
 }
 .settings-btn {
   position: absolute;
-  right: 16px;
-  bottom: 20px;
+  right: 12px;
+  bottom: 10px;
   width: 44px;
   height: 44px;
   border-radius: 14px;
@@ -615,28 +630,33 @@ button {
 .bobbin .count {
   position: absolute;
   left: 50%;
-  bottom: -3px;
+  bottom: -4px;
   transform: translateX(-50%);
   z-index: 3;
-  min-width: calc(var(--s, 42px) * 0.48);
-  padding: 0 4px 1px;
-  height: calc(var(--s, 42px) * 0.32);
+  min-width: calc(var(--s, 64px) * 0.55);
+  padding: 0 6px 1px;
+  height: calc(var(--s, 64px) * 0.38);
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: rgba(8, 12, 24, 0.88);
-  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(8, 12, 24, 0.94);
+  border: 1px solid rgba(255,255,255,0.28);
   font-family: "Fredoka", sans-serif;
-  font-weight: 650;
-  font-size: calc(var(--s, 42px) * 0.26);
+  font-weight: 700;
+  font-size: calc(var(--s, 64px) * 0.32);
   color: #fff;
   line-height: 1;
   box-shadow: 0 2px 4px rgba(0,0,0,0.45);
 }
-.bobbin.s1 { --s: 34px; }
-.bobbin.s2 { --s: 42px; }
-.bobbin.s3 { --s: 50px; }
-.bobbin.s4 { --s: 56px; }
+.bobbin.s1 { --s: 60px; }
+.bobbin.s2 { --s: 64px; }
+.bobbin.s3 { --s: 70px; }
+.bobbin.s4 { --s: 74px; }
+/* Rack slots are tighter than the supply columns; keep numbers readable. */
+.slot .bobbin.s1 { --s: 48px; }
+.slot .bobbin.s2 { --s: 50px; }
+.slot .bobbin.s3 { --s: 52px; }
+.slot .bobbin.s4 { --s: 54px; }
 .bobbin.coral  { --c: #FF3D6E; --c-light: #FF8AA8; --c-dark: #C41948; --c-deep: #7A1030; }
 .bobbin.cream  { --c: #F4F1EA; --c-light: #FFFFFF; --c-dark: #C8C0B0; --c-deep: #6A6258; }
 .bobbin.mint   { --c: #2DFF8E; --c-light: #8AFFC0; --c-dark: #10B85E; --c-deep: #087A3E; }
@@ -806,6 +826,12 @@ button {
   inset: 0;
   pointer-events: none;
   z-index: 18;
+  overflow: visible;
+}
+#gate-layer {
+  position: absolute;
+  pointer-events: none;
+  z-index: 19;
   overflow: visible;
 }
 .flight-bobbin {
