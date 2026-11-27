@@ -72,7 +72,8 @@ export class Game {
       w: level.w,
       h: level.h,
       color: level.pixels.map((row) => row.slice()),
-      filled: level.pixels.map((row) => row.map(() => false)),
+      // Start fully stitched: every coloured pixel is present and bright.
+      filled: level.pixels.map((row) => row.map((ch) => !!ch)),
       reserved: level.pixels.map((row) => row.map(() => false)),
     };
     this.remaining = { ...level.counts };
@@ -408,15 +409,19 @@ export class Game {
           const hit = this._nearestFromSide(pt);
           if (!hit) continue;
           if (hit.color !== b.color) continue;
-          if (this.picture.reserved[hit.r][hit.c] || this.picture.filled[hit.r][hit.c]) continue;
+          if (!this.picture.filled[hit.r][hit.c] || this.picture.reserved[hit.r][hit.c]) continue;
+          // Pull the stitch out now; it flies from the picture into the bobbin.
           this.picture.reserved[hit.r][hit.c] = true;
+          this.picture.filled[hit.r][hit.c] = false;
+          this.remaining[b.color] = Math.max(0, (this.remaining[b.color] || 0) - 1);
           b.count -= 1;
           b.fireCd += interval;
-          const dest = this._cellCenter(hit.c, hit.r);
+          const src = this._cellCenter(hit.c, hit.r);
           this.stitches.push({
             color: b.color,
-            x0: pt.x, y0: pt.y, x1: dest.x, y1: dest.y,
+            x0: src.x, y0: src.y, x1: pt.x, y1: pt.y,
             r: hit.r, c: hit.c, t: 0, dur: STITCH_FLY_SEC,
+            bobId: b.id,
           });
           this.emit("fire", { color: b.color });
           shot = true;
@@ -431,13 +436,16 @@ export class Game {
     const left = [];
     for (const s of this.stitches) {
       s.t += dt;
+      // Home the flying thread onto the moving bobbin so it winds in.
+      const bob = s.bobId != null ? this.track.find((b) => b.id === s.bobId) : null;
+      if (bob && this.path) {
+        const pt = this.path.at(bob.pos);
+        s.x1 = pt.x;
+        s.y1 = pt.y;
+      }
       if (s.t >= s.dur) {
-        if (!this.picture.filled[s.r][s.c] && this.picture.color[s.r][s.c] === s.color) {
-          this.picture.filled[s.r][s.c] = true;
-          this.remaining[s.color] = Math.max(0, (this.remaining[s.color] || 0) - 1);
-          this.particles.push({ kind: "stitch", x: s.x1, y: s.y1, color: s.color, t: 0 });
-        }
-        this.picture.reserved[s.r][s.c] = false;
+        if (this.picture) this.picture.reserved[s.r][s.c] = false;
+        this.particles.push({ kind: "stitch", x: s.x1, y: s.y1, color: s.color, t: 0 });
       } else {
         left.push(s);
       }
@@ -492,7 +500,8 @@ export class Game {
       const c = axis === "row" ? i : index;
       const ch = pic.color[r][c];
       if (!ch) continue;
-      if (pic.filled[r][c] || pic.reserved[r][c]) continue;
+      // Outermost remaining stitch on this line (still present, not mid-pull).
+      if (!pic.filled[r][c] || pic.reserved[r][c]) continue;
       return { r, c, color: ch };
     }
     return null;
@@ -738,13 +747,8 @@ export class Game {
     if (this.won) return;
     const left = Object.values(this.remaining).reduce((a, b) => a + b, 0);
     if (left > 0) return;
-    for (const st of this.stitches) {
-      if (!this.picture.filled[st.r][st.c] && this.picture.color[st.r][st.c] === st.color) {
-        this.picture.filled[st.r][st.c] = true;
-        this.remaining[st.color] = Math.max(0, (this.remaining[st.color] || 0) - 1);
-      }
-      this.picture.reserved[st.r][st.c] = false;
-    }
+    // Wait for the last pulled threads to wind into the bobbins.
+    if (this.stitches.length) return;
     this.stitches = [];
     this.flights = [];
     this.gateHold = [];
@@ -844,6 +848,16 @@ export class Game {
       };
     }
     this.remaining = { ...(data.remaining || {}) };
+    // Old paint-on saves stored an empty hoop with a full remaining count.
+    // Collect-mode starts (and those saves) should show a fully stitched picture.
+    if (this.picture && !this.won) {
+      const anyFilled = this.picture.filled.flat().some(Boolean);
+      const left = Object.values(this.remaining).reduce((a, b) => a + b, 0);
+      const total = this.picture.color.flat().filter(Boolean).length;
+      if (!anyFilled && left === total && total > 0) {
+        this.picture.filled = this.picture.color.map((row) => row.map((ch) => !!ch));
+      }
+    }
     this.colors = data.colors || this.neededColors();
     this.won = !!data.won;
     this.stuck = !!data.stuck;

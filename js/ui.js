@@ -229,7 +229,7 @@ function renderWin(game) {
   }
   overlay.classList.remove("hidden");
   const s = game.winStats || { stars: 1, level: game.levelIndex, undos: 0, rackSends: 0 };
-  document.getElementById("win-title").innerHTML = `Level ${s.level + 1}<br>Complete!`;
+  document.getElementById("win-title").innerHTML = `Level ${s.level + 1}<br>Cleared!`;
   document.getElementById("win-stars").innerHTML = [1, 2, 3].map((n) => {
     const on = n <= s.stars;
     const fill = on ? "#FFD056" : "rgba(255,255,255,0.12)";

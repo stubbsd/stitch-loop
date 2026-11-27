@@ -43,7 +43,10 @@ function beep(freq, dur, type, gain, slide) {
 }
 
 export function stitchTick() {
-  beep(880 + Math.random() * 80, 0.04, "square", 0.03);
+  // Short pull (thread yanked from the picture) then a tiny wind onto the bobbin.
+  const pull = 340 + Math.random() * 40;
+  beep(pull, 0.055, "triangle", 0.045, pull * 0.45);
+  setTimeout(() => beep(520 + Math.random() * 80, 0.07, "sawtooth", 0.022, 880), 16);
 }
 
 export function mergePop() {

@@ -11,7 +11,7 @@ export function makeGame(index, { fast = true, seed, level } = {}) {
     g.picture = {
       w: level.w, h: level.h,
       color: level.pixels.map((row) => row.slice()),
-      filled: level.pixels.map((row) => row.map(() => false)),
+      filled: level.pixels.map((row) => row.map((ch) => !!ch)),
       reserved: level.pixels.map((row) => row.map(() => false)),
     };
     g.remaining = { ...level.counts };

@@ -225,13 +225,16 @@ function drawPicture(ctx, game, t) {
         continue;
       }
       if (filled) {
+        // Bright finished stitch still in the picture.
         const pal = COLORS[color];
-        ctx.fillStyle = pal.fabric;
+        ctx.fillStyle = pal.dark;
         ctx.fillRect(x, y, s, s);
-        ctx.strokeStyle = pal.hex;
-        ctx.lineWidth = Math.max(1.2, s * 0.22);
+        ctx.fillStyle = pal.hex;
+        ctx.fillRect(x + 0.4, y + 0.4, s - 0.8, s - 0.8);
+        ctx.strokeStyle = pal.light;
+        ctx.lineWidth = Math.max(1.1, s * 0.2);
         ctx.lineCap = "round";
-        const p = Math.max(0.8, s * 0.2);
+        const p = Math.max(0.8, s * 0.22);
         ctx.beginPath();
         ctx.moveTo(x + p, y + p);
         ctx.lineTo(x + s - p, y + s - p);
@@ -244,14 +247,10 @@ function drawPicture(ctx, game, t) {
           ctx.globalAlpha = 1;
         }
       } else {
-        const pal = COLORS[color];
-        ctx.fillStyle = "#1A243C";
+        // Collected: empty grid cell.
+        ctx.fillStyle = "#0C1324";
         ctx.fillRect(x, y, s, s);
-        ctx.globalAlpha = 0.22;
-        ctx.fillStyle = pal.hex;
-        ctx.fillRect(x + 0.4, y + 0.4, s - 0.8, s - 0.8);
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = "rgba(255,255,255,0.07)";
+        ctx.strokeStyle = "rgba(255,255,255,0.06)";
         ctx.lineWidth = 0.6;
         ctx.strokeRect(x + 0.4, y + 0.4, s - 0.8, s - 0.8);
       }
@@ -266,17 +265,24 @@ function drawStitches(ctx, game) {
     const x = s.x0 + (s.x1 - s.x0) * k;
     const y = s.y0 + (s.y1 - s.y0) * k;
     const pal = COLORS[s.color];
-    // Short dart that stays on the tip so lines don't lag behind the bobbin
+    // Thread pulled out of the picture toward the bobbin: a faint trail
+    // from the empty cell and a short dart at the tip winding in.
     const dx = s.x1 - s.x0, dy = s.y1 - s.y0;
     const len = Math.hypot(dx, dy) || 1;
-    const tail = Math.min(18 * sc, len * 0.28);
+    const tail = Math.min(22 * sc, len * 0.4);
     const tx = x - (dx / len) * tail;
     const ty = y - (dy / len) * tail;
     ctx.save();
     ctx.strokeStyle = pal.hex;
+    ctx.globalAlpha = 0.35 * (1 - k);
+    ctx.lineWidth = 1.4 * sc;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(s.x0, s.y0);
+    ctx.lineTo(x, y);
+    ctx.stroke();
     ctx.globalAlpha = 0.95;
     ctx.lineWidth = 2.8 * sc;
-    ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(tx, ty);
     ctx.lineTo(x, y);

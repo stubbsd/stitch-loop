@@ -1,5 +1,5 @@
 /* Stitch Loop service worker — cache-first, same-origin only, no external requests. */
-const CACHE = "stitch-loop-v9";
+const CACHE = "stitch-loop-v10";
 const ASSETS = [
   "./",
   "./index.html",
