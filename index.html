@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#070B16" />
+  <meta name="description" content="Stitch Loop — an original yarn-and-stitch puzzle. No ads, no tracking." />
+  <title>Stitch Loop</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="css/game.css" />
+</head>
+<body>
+  <div id="shell">
+    <div id="game">
+      <header id="hud">
+        <div class="level-pill" id="level-pill">Level 1</div>
+        <div class="title-mark">Stitch Loop</div>
+        <button class="boost-btn" id="btn-boost" type="button" aria-label="Boost speed">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="#FFE08A"><path d="M13.2 2.2 L4.8 13.4 h6.1 L9.6 21.8 l9.6 -12.4 h-6.2 z"/></svg>
+          Boost
+        </button>
+      </header>
+      <div id="targets"></div>
+      <div id="stage-wrap">
+        <canvas id="stage" width="780" height="720"></canvas>
+      </div>
+      <div id="queue-wrap">
+        <div class="queue-arrow" aria-hidden="true">
+          <svg width="22" height="26" viewBox="0 0 22 30">
+            <path d="M11 28 V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M4 14 L11 4 L18 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div id="queue"></div>
+      </div>
+      <div id="board">
+        <div id="grid"></div>
+        <button id="btn-gift" class="reward-btn" type="button" aria-label="Free bobbin">
+          <span class="free-tag">FREE</span>
+          <svg width="28" height="28" viewBox="0 0 32 32">
+            <rect x="5" y="14" width="22" height="14" rx="2.5" fill="#2DFF8E"/>
+            <rect x="5" y="14" width="22" height="5" fill="#8AFFC0"/>
+            <rect x="14.2" y="14" width="3.6" height="14" fill="#0E6A3A"/>
+            <rect x="4.5" y="11" width="23" height="4.2" rx="1.2" fill="#FFE08A"/>
+            <path d="M16 11 c0-4 4.8-6.2 7-3.2 1.4 1.8-0.2 3.6-3.2 3.2 M16 11 c0-4-4.8-6.2-7-3.2 -1.4 1.8 0.2 3.6 3.2 3.2" fill="none" stroke="#FF3D6E" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="14.2" y="11" width="3.6" height="4.2" fill="#E09A14"/>
+          </svg>
+          <span class="plus" id="gift-label">+1</span>
+        </button>
+      </div>
+      <div id="dock">
+        <div class="coin-balance" id="coin-balance"></div>
+        <div class="spawn-wrap">
+          <button class="spawn-btn" id="btn-spawn" type="button" aria-label="Spawn bobbin">
+            <div class="cost"><span class="coin-ic"></span> 500</div>
+            <div class="hint">Spawn</div>
+          </button>
+        </div>
+        <button class="settings-btn" id="btn-settings" type="button" aria-label="Settings">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8EEF8" stroke-width="1.8" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3.1" fill="#E8EEF8" stroke="none"/>
+            <path d="M12 3.2 l1.3.3 0.6 1.8 1.6.6 1.7-1 1.1 1.1 -1 1.7 0.6 1.6 1.8.6.3 1.3 -1.8.6-.6 1.6 1 1.7 -1.1 1.1 -1.7-1 -1.6.6-.6 1.8L12 20.8l-1.3-.3-.6-1.8-1.6-.6-1.7 1-1.1-1.1 1-1.7-.6-1.6-1.8-.6L3.2 12l1.8-.6.6-1.6-1-1.7 1.1-1.1 1.7 1 1.6-.6.6-1.8L12 3.2z"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="win-overlay" class="overlay hidden">
+        <div class="complete-panel" role="dialog" aria-labelledby="win-title">
+          <h1 id="win-title">Level 1<br>Complete!</h1>
+          <div class="stars" id="win-stars"></div>
+          <div class="reward-line" id="win-coins"></div>
+          <button class="next-btn" id="btn-next" type="button">Next Level</button>
+        </div>
+      </div>
+
+      <div id="settings-overlay" class="overlay hidden">
+        <div class="settings-panel" role="dialog" aria-labelledby="settings-title">
+          <h1 id="settings-title">Settings</h1>
+          <label class="setting-row">
+            <span>Sound</span>
+            <button type="button" id="btn-sound" class="toggle on">On</button>
+          </label>
+          <button type="button" id="btn-reset" class="danger-btn">Reset progress…</button>
+          <div id="confirm-reset" class="hidden">
+            <div>Erase all saved progress and start at Level 1?</div>
+            <div class="row">
+              <button type="button" id="confirm-yes">Yes, reset</button>
+              <button type="button" id="confirm-no">Cancel</button>
+            </div>
+          </div>
+          <p class="about">Stitch Loop is an original yarn-and-stitch puzzle. No ads, no in-app purchases, no tracking. All art is original.</p>
+          <button type="button" id="btn-close-settings" class="next-btn">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="drag-ghost" hidden></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

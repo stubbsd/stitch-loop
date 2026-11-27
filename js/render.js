@@ -1,0 +1,411 @@
+import { COLORS, bobbinRadius, sizeBand } from "./config.js";
+
+export function resizeCanvas(canvas) {
+  const wrap = canvas.parentElement;
+  const cssW = Math.max(1, wrap.clientWidth);
+  const cssH = Math.max(1, wrap.clientHeight);
+  const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  canvas.style.width = cssW + "px";
+  canvas.style.height = cssH + "px";
+  const w = Math.round(cssW * dpr);
+  const h = Math.round(cssH * dpr);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  return { cssW, cssH, dpr, w, h };
+}
+
+export function drawFrame(ctx, game, t) {
+  const { canvasW: W, canvasH: H, loop, cell, picX, picY, picW, picH, meterW, trackStroke } = game.layout;
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+
+  // Stage plate
+  roundRect(ctx, 0, 0, W, H, 18);
+  ctx.fillStyle = "#0A1020";
+  ctx.fill();
+
+  drawTrack(ctx, game, t);
+  drawMeter(ctx, game);
+  drawPicture(ctx, game, t);
+  drawStitches(ctx, game);
+  drawTrackBobbins(ctx, game);
+  drawParticles(ctx, game);
+  if (game.won) drawWinGlow(ctx, game, t);
+
+  ctx.restore();
+}
+
+function drawTrack(ctx, game) {
+  const { loop, trackStroke } = game.layout;
+  const { x, y, w, h, r } = loop;
+
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  // Outer shadow rail
+  ctx.beginPath();
+  rounded(ctx, x, y, w, h, r);
+  ctx.strokeStyle = "rgba(0,0,0,0.45)";
+  ctx.lineWidth = trackStroke + 8;
+  ctx.stroke();
+
+  // Main navy/blue rail
+  const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+  grad.addColorStop(0, "#2A4A8C");
+  grad.addColorStop(0.5, "#1A3268");
+  grad.addColorStop(1, "#152850");
+  ctx.beginPath();
+  rounded(ctx, x, y, w, h, r);
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = trackStroke;
+  ctx.stroke();
+
+  // Inner highlight
+  ctx.beginPath();
+  rounded(ctx, x, y, w, h, r);
+  ctx.strokeStyle = "rgba(160, 200, 255, 0.35)";
+  ctx.lineWidth = trackStroke - 10;
+  ctx.stroke();
+
+  // Groove
+  ctx.beginPath();
+  rounded(ctx, x, y, w, h, r);
+  ctx.strokeStyle = "rgba(8, 14, 32, 0.55)";
+  ctx.lineWidth = 8;
+  ctx.stroke();
+
+  // Entry highlight at bottom-left of the bottom straight
+  const s = game.layout.scale || 1;
+  const entry = game.path.at(game.path.entryDist);
+  const along = Math.min(64 * s, loop.w * 0.18);
+  ctx.beginPath();
+  ctx.moveTo(entry.x, entry.y);
+  ctx.lineTo(entry.x + along, entry.y);
+  ctx.strokeStyle = "#7EB0FF";
+  ctx.lineWidth = trackStroke - 6 * s;
+  ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(entry.x, entry.y);
+  ctx.lineTo(entry.x + along, entry.y);
+  ctx.strokeStyle = "rgba(255, 200, 80, 0.7)";
+  ctx.lineWidth = 8 * s;
+  ctx.stroke();
+
+  // U-shaped entry gate at the bottom-left (gameplay cue: this is where
+  // bobbins join the loop). Gold/amber in our palette, not a copy of the
+  // reference art.
+  const gateW = 36 * s;
+  const gateH = 16 * s;
+  const post = 6 * s;
+  const gx = entry.x - 8 * s;
+  const gy = entry.y + trackStroke * 0.22;
+  ctx.fillStyle = "#FFC94A";
+  ctx.strokeStyle = "#C49200";
+  ctx.lineWidth = 1.2 * s;
+  // left post
+  roundRect(ctx, gx, gy - gateH, post, gateH + 3 * s, 2 * s);
+  ctx.fill(); ctx.stroke();
+  // right post
+  roundRect(ctx, gx + gateW - post, gy - gateH, post, gateH + 3 * s, 2 * s);
+  ctx.fill(); ctx.stroke();
+  // sill
+  roundRect(ctx, gx, gy, gateW, post, 2 * s);
+  ctx.fill(); ctx.stroke();
+  // chevron on the rail pointing clockwise
+  ctx.fillStyle = "#FFE08A";
+  ctx.beginPath();
+  const ex = entry.x + 22 * s, ey = entry.y;
+  ctx.moveTo(ex - 7 * s, ey - 6 * s);
+  ctx.lineTo(ex + 8 * s, ey);
+  ctx.lineTo(ex - 7 * s, ey + 6 * s);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawMeter(ctx, game) {
+  const { loop, meterW, scale: s } = game.layout;
+  const n = game.track.length;
+  const cap = 5;
+  const h = 92 * s;
+  const w = 26 * s;
+  const x = Math.max(6 * s, loop.x - meterW + 2 * s);
+  const y = loop.y + loop.h - h - 6 * s;
+  roundRect(ctx, x, y, w, h, 8);
+  ctx.fillStyle = "#10182C";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.14)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  const inner = h - 30 * s;
+  const filled = (n / cap) * inner;
+  const bx = x + 4 * s, by = y + 24 * s + (inner - filled), bw = w - 8 * s;
+  if (n > 0) {
+    const g = ctx.createLinearGradient(0, by, 0, by + filled);
+    g.addColorStop(0, "#6AE0FF");
+    g.addColorStop(1, "#3D8AFF");
+    roundRect(ctx, bx, by, bw, Math.max(4 * s, filled), 4 * s);
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+  ctx.fillStyle = "#E8EEF8";
+  ctx.font = `600 ${Math.max(10, 11 * s)}px Fredoka, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`${n}/${cap}`, x + w / 2, y + 13 * s);
+}
+
+function drawPicture(ctx, game, t) {
+  const { cell, picX, picY } = game.layout;
+  const pic = game.picture;
+  if (!pic) return;
+  const gap = Math.max(0.6, cell * 0.08);
+  const s = cell - gap;
+  const glow = game.won ? 0.35 + Math.sin((t || 0) * 4) * 0.1 : 0;
+
+  if (game.won) {
+    ctx.save();
+    ctx.shadowColor = "rgba(255, 230, 140, 0.8)";
+    ctx.shadowBlur = 28;
+    roundRect(ctx, picX - 6, picY - 6, pic.w * cell + 12, pic.h * cell + 12, 10);
+    ctx.fillStyle = "rgba(255, 230, 140, 0.12)";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Fabric plate
+  roundRect(ctx, picX - 4, picY - 4, pic.w * cell + 8, pic.h * cell + 8, 8);
+  ctx.fillStyle = "#10182C";
+  ctx.fill();
+
+  for (let r = 0; r < pic.h; r++) {
+    for (let c = 0; c < pic.w; c++) {
+      const x = picX + c * cell + gap / 2;
+      const y = picY + r * cell + gap / 2;
+      const color = pic.color[r][c];
+      const filled = pic.filled[r][c];
+      if (!color) {
+        ctx.fillStyle = "#0C1324";
+        ctx.fillRect(x, y, s, s);
+        continue;
+      }
+      if (filled) {
+        const pal = COLORS[color];
+        ctx.fillStyle = pal.fabric;
+        ctx.fillRect(x, y, s, s);
+        ctx.strokeStyle = pal.hex;
+        ctx.lineWidth = Math.max(1.2, s * 0.22);
+        ctx.lineCap = "round";
+        const p = Math.max(0.8, s * 0.2);
+        ctx.beginPath();
+        ctx.moveTo(x + p, y + p);
+        ctx.lineTo(x + s - p, y + s - p);
+        ctx.moveTo(x + s - p, y + p);
+        ctx.lineTo(x + p, y + s - p);
+        ctx.stroke();
+        if (glow) {
+          ctx.globalAlpha = glow;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+      } else {
+        const pal = COLORS[color];
+        ctx.fillStyle = "#1A243C";
+        ctx.fillRect(x, y, s, s);
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = pal.hex;
+        ctx.fillRect(x + 0.4, y + 0.4, s - 0.8, s - 0.8);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = "rgba(255,255,255,0.07)";
+        ctx.lineWidth = 0.6;
+        ctx.strokeRect(x + 0.4, y + 0.4, s - 0.8, s - 0.8);
+      }
+    }
+  }
+}
+
+function drawStitches(ctx, game) {
+  for (const s of game.stitches) {
+    const k = Math.min(1, s.t / s.dur);
+    const x = s.x0 + (s.x1 - s.x0) * k;
+    const y = s.y0 + (s.y1 - s.y0) * k;
+    const pal = COLORS[s.color];
+    ctx.save();
+    ctx.strokeStyle = pal.hex;
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = 2.4 * (game.layout.scale || 1);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(s.x0, s.y0);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.fillStyle = pal.light;
+    ctx.beginPath();
+    ctx.arc(x, y, 2.4 * (game.layout.scale || 1), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawTrackBobbins(ctx, game) {
+  if (!game.path) return;
+  const scale = game.layout.scale || 1;
+  for (const b of game.track) {
+    const pt = game.path.at(b.pos);
+    drawBobbin(ctx, pt.x, pt.y, b.color, b.count, scale);
+  }
+}
+
+function drawBobbin(ctx, x, y, color, count, scale = 1) {
+  const pal = COLORS[color] || COLORS.coral;
+  const rad = bobbinRadius(count) * scale;
+  ctx.save();
+  ctx.translate(x, y);
+
+  // drop shadow
+  ctx.beginPath();
+  ctx.arc(1, 3, rad, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,0.4)";
+  ctx.fill();
+
+  // wood flange
+  const wood = ctx.createRadialGradient(-rad * 0.3, -rad * 0.35, rad * 0.1, 0, 0, rad);
+  wood.addColorStop(0, "#E0B86A");
+  wood.addColorStop(0.55, "#A86A30");
+  wood.addColorStop(1, "#5A3010");
+  ctx.beginPath();
+  ctx.arc(0, 0, rad, 0, Math.PI * 2);
+  ctx.fillStyle = wood;
+  ctx.fill();
+
+  // yarn
+  const yarnR = rad * 0.86;
+  ctx.beginPath();
+  ctx.arc(0, 0, yarnR, 0, Math.PI * 2);
+  const yarn = ctx.createRadialGradient(-yarnR * 0.3, -yarnR * 0.3, yarnR * 0.08, 0, 0, yarnR);
+  yarn.addColorStop(0, pal.light);
+  yarn.addColorStop(0.45, pal.hex);
+  yarn.addColorStop(1, pal.dark);
+  ctx.fillStyle = yarn;
+  ctx.fill();
+  ctx.strokeStyle = pal.dark;
+  ctx.lineWidth = 1;
+  // winding rings
+  ctx.globalAlpha = 0.35;
+  for (let i = 3; i < 8; i++) {
+    ctx.beginPath();
+    ctx.arc(0, 0, yarnR * (i / 9), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // core
+  const coreR = rad * 0.34;
+  const core = ctx.createRadialGradient(-coreR * 0.3, -coreR * 0.3, 1, 0, 0, coreR);
+  core.addColorStop(0, "#F6E0B0");
+  core.addColorStop(0.6, "#C4944A");
+  core.addColorStop(1, "#6A3E14");
+  ctx.beginPath();
+  ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+  ctx.fillStyle = core;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, coreR * 0.45, 0, Math.PI * 2);
+  ctx.fillStyle = "#120A06";
+  ctx.fill();
+
+  // count badge
+  const label = String(count);
+  ctx.font = `650 ${Math.max(9, rad * 0.42)}px Fredoka, sans-serif`;
+  const tw = Math.max(ctx.measureText(label).width + 8, rad * 0.9);
+  const th = Math.max(12, rad * 0.55);
+  const by = rad * 0.55;
+  roundRect(ctx, -tw / 2, by, tw, th, th / 2);
+  ctx.fillStyle = "rgba(8,12,24,0.9)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.2)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, 0, by + th / 2);
+
+  ctx.restore();
+}
+
+function drawParticles(ctx, game) {
+  for (const p of game.particles) {
+    const k = Math.min(1, p.t / 0.4);
+    const pal = COLORS[p.color] || COLORS.coral;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.globalAlpha = 1 - k;
+    if (p.kind === "stitch") {
+      const sc = (game.layout && game.layout.scale) || 1;
+      const s = (6 + k * 8) * sc;
+      ctx.strokeStyle = pal.hex;
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-s, -s); ctx.lineTo(s, s);
+      ctx.moveTo(s, -s); ctx.lineTo(-s, s);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, (8 + k * 16) * ((game.layout && game.layout.scale) || 1), 0, Math.PI * 2);
+      ctx.strokeStyle = pal.light;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function drawWinGlow(ctx, game, t) {
+  const { picX, picY, cell } = game.layout;
+  const pic = game.picture;
+  const pulse = 0.45 + Math.sin(t * 5) * 0.2;
+  ctx.save();
+  ctx.globalAlpha = pulse;
+  ctx.strokeStyle = "#FFE08A";
+  ctx.lineWidth = 4 * (game.layout.scale || 1);
+  ctx.shadowColor = "#FFE08A";
+  ctx.shadowBlur = 18 * (game.layout.scale || 1);
+  roundRect(ctx, picX - 8, picY - 8, pic.w * cell + 16, pic.h * cell + 16, 12);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function rounded(ctx, x, y, w, h, r) {
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  rounded(ctx, x, y, w, h, r);
+}
+
+export function bobbinHTML(bob, extraClass = "") {
+  if (!bob) return "";
+  const band = sizeBand(bob.count);
+  const cls = `bobbin s${band} ${bob.color} ${extraClass}`.trim();
+  return `<div class="${cls}" data-id="${bob.id}">
+    <div class="flange"></div>
+    <div class="spool"></div>
+    <div class="core"></div>
+    <div class="hole"></div>
+    <div class="count">${bob.count}</div>
+  </div>`;
+}
