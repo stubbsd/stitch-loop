@@ -95,33 +95,32 @@ function drawTrack(ctx, game) {
   ctx.lineWidth = 8 * s;
   ctx.stroke();
 
-  // U-shaped entry gate at the bottom-left (gameplay cue: this is where
-  // bobbins join the loop). Gold/amber in our palette, not a copy of the
-  // reference art.
-  const gateW = 36 * s;
-  const gateH = 16 * s;
+  // U-shaped entry gate at the bottom of the left rail, opening upward
+  // so bobbins enter and go UP (clockwise). Gold/amber in our palette.
   const post = 6 * s;
-  const gx = entry.x - 8 * s;
-  const gy = entry.y + trackStroke * 0.22;
+  const gateW = trackStroke * 0.95 + post * 0.4;
+  const gateH = 22 * s;
+  const gx = entry.x - gateW / 2;
+  const gy = entry.y + trackStroke * 0.15;
   ctx.fillStyle = "#FFC94A";
   ctx.strokeStyle = "#C49200";
   ctx.lineWidth = 1.2 * s;
   // left post
-  roundRect(ctx, gx, gy - gateH, post, gateH + 3 * s, 2 * s);
+  roundRect(ctx, gx, gy - gateH, post, gateH + post, 2 * s);
   ctx.fill(); ctx.stroke();
   // right post
-  roundRect(ctx, gx + gateW - post, gy - gateH, post, gateH + 3 * s, 2 * s);
+  roundRect(ctx, gx + gateW - post, gy - gateH, post, gateH + post, 2 * s);
   ctx.fill(); ctx.stroke();
-  // sill
+  // sill (bottom of the U)
   roundRect(ctx, gx, gy, gateW, post, 2 * s);
   ctx.fill(); ctx.stroke();
-  // chevron on the rail pointing clockwise
+  // chevron pointing UP the left rail
   ctx.fillStyle = "#FFE08A";
   ctx.beginPath();
-  const ex = entry.x + 22 * s, ey = entry.y;
-  ctx.moveTo(ex - 7 * s, ey - 6 * s);
-  ctx.lineTo(ex + 8 * s, ey);
-  ctx.lineTo(ex - 7 * s, ey + 6 * s);
+  const ex = entry.x, ey = entry.y - 10 * s;
+  ctx.moveTo(ex - 7 * s, ey + 8 * s);
+  ctx.lineTo(ex, ey - 6 * s);
+  ctx.lineTo(ex + 7 * s, ey + 8 * s);
   ctx.closePath();
   ctx.fill();
 
@@ -231,23 +230,30 @@ function drawPicture(ctx, game, t) {
 }
 
 function drawStitches(ctx, game) {
+  const sc = game.layout.scale || 1;
   for (const s of game.stitches) {
     const k = Math.min(1, s.t / s.dur);
     const x = s.x0 + (s.x1 - s.x0) * k;
     const y = s.y0 + (s.y1 - s.y0) * k;
     const pal = COLORS[s.color];
+    // Short dart that stays on the tip so lines don't lag behind the bobbin
+    const dx = s.x1 - s.x0, dy = s.y1 - s.y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const tail = Math.min(18 * sc, len * 0.28);
+    const tx = x - (dx / len) * tail;
+    const ty = y - (dy / len) * tail;
     ctx.save();
     ctx.strokeStyle = pal.hex;
-    ctx.globalAlpha = 0.9;
-    ctx.lineWidth = 2.4 * (game.layout.scale || 1);
+    ctx.globalAlpha = 0.95;
+    ctx.lineWidth = 2.8 * sc;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(s.x0, s.y0);
+    ctx.moveTo(tx, ty);
     ctx.lineTo(x, y);
     ctx.stroke();
     ctx.fillStyle = pal.light;
     ctx.beginPath();
-    ctx.arc(x, y, 2.4 * (game.layout.scale || 1), 0, Math.PI * 2);
+    ctx.arc(x, y, 2.6 * sc, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -320,22 +326,23 @@ function drawBobbin(ctx, x, y, color, count, scale = 1) {
   ctx.fillStyle = "#120A06";
   ctx.fill();
 
-  // count badge
+  // count badge — large, bold, dark pill, readable at phone size
   const label = String(count);
-  ctx.font = `650 ${Math.max(9, rad * 0.42)}px Fredoka, sans-serif`;
-  const tw = Math.max(ctx.measureText(label).width + 8, rad * 0.9);
-  const th = Math.max(12, rad * 0.55);
-  const by = rad * 0.55;
+  const fontPx = Math.max(16, rad * 0.62);
+  ctx.font = `700 ${fontPx}px Fredoka, sans-serif`;
+  const tw = Math.max(ctx.measureText(label).width + fontPx * 0.85, rad * 1.15);
+  const th = Math.max(18, fontPx * 1.15);
+  const by = rad * 0.42;
   roundRect(ctx, -tw / 2, by, tw, th, th / 2);
-  ctx.fillStyle = "rgba(8,12,24,0.9)";
+  ctx.fillStyle = "rgba(6, 10, 20, 0.94)";
   ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.2)";
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(255,255,255,0.28)";
+  ctx.lineWidth = Math.max(1.2, rad * 0.06);
   ctx.stroke();
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = "#FFFFFF";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(label, 0, by + th / 2);
+  ctx.fillText(label, 0, by + th / 2 + 0.5);
 
   ctx.restore();
 }

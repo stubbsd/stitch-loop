@@ -21,6 +21,8 @@ export class Game {
     this.events = [];
     this.path = null;
     this.layout = null;
+    this.fastTravel = false;
+    this.posOf = null;
     this.resetRuntime();
   }
 
@@ -37,6 +39,8 @@ export class Game {
     this.spawnsUsed = 0;
     this.elapsed = 0;
     this.recallFx = [];
+    this.flights = [];
+    this.gateHold = null;
   }
 
   loadLevel(index, { preserveCoins } = {}) {
@@ -91,18 +95,102 @@ export class Game {
     this.elapsed += dt;
     const realDt = dt * mul;
 
+    this._advanceFlights(dt); // unboosted so the gate path stays readable
+    this._tryEnterGate();
     this._moveBobbins(realDt);
     this._tryFire(realDt);
     this._advanceStitches(realDt);
     this._reapEmpty();
     this._feedQueue();
+    this._tryEnterGate();
     this._checkWin();
   }
+
+  _minGap() {
+    const scale = (this.layout && this.layout.scale) || 1;
+    const bySize = 70 * scale;
+    const byRatio = this.path ? this.path.total * MIN_SPACING_RATIO : bySize;
+    return Math.max(bySize, byRatio * 0.75);
+  }
+
+  _pos(kind, index = 0) {
+    if (typeof this.posOf === "function") {
+      const p = this.posOf(kind, index);
+      if (p) return p;
+    }
+    if (kind === "gate" && this.path) {
+      const pt = this.path.at(this.path.entryDist);
+      const s = (this.layout && this.layout.scale) || 1;
+      return { x: pt.x / s, y: pt.y / s };
+    }
+    return { x: 40, y: 300 };
+  }
+
+  _startFlight(b, start, end, kind, queueIndex = null, slot = null) {
+    const dur = this.fastTravel ? 0 : (kind === "to-gate" ? 0.42 : 0.32);
+    const cx = Math.min(start.x, end.x, 56) - 10;
+    const cy = start.y * 0.35 + end.y * 0.65;
+    this.flights.push({
+      id: b.id, color: b.color, count: b.count,
+      x0: start.x, y0: start.y, x1: end.x, y1: end.y, cx, cy,
+      t: 0, dur, kind, queueIndex, slot,
+    });
+    if (dur === 0) {
+      this._advanceFlights(0);
+      this._tryEnterGate();
+    }
+  }
+
+  flightPoint(f) {
+    const t = f.dur <= 0 ? 1 : Math.min(1, f.t / f.dur);
+    const e = t * t * (3 - 2 * t);
+    const u = 1 - e;
+    return {
+      x: u * u * f.x0 + 2 * u * e * f.cx + e * e * f.x1,
+      y: u * u * f.y0 + 2 * u * e * f.cy + e * e * f.y1,
+    };
+  }
+
+  _advanceFlights(dt) {
+    if (!this.flights.length) return;
+    const stay = [];
+    for (const f of this.flights) {
+      f.t += dt;
+      if (f.t < f.dur) { stay.push(f); continue; }
+      const b = { id: f.id, color: f.color, count: f.count };
+      if (f.kind === "to-gate") {
+        this.gateHold = b;
+      } else if (f.kind === "to-queue") {
+        if (f.slot) {
+          f.slot.incoming = false;
+          f.slot.id = b.id;
+          f.slot.color = b.color;
+          f.slot.count = b.count;
+        } else if (f.queueIndex != null) {
+          this.queue[f.queueIndex] = b;
+        }
+      }
+    }
+    this.flights = stay;
+  }
+
+  _gateBusy() {
+    return !!(this.gateHold || this.flights.some((f) => f.kind === "to-gate"));
+  }
+
+  _tryEnterGate() {
+    if (!this.gateHold) return;
+    if (this.track.length >= TRACK_CAP) return;
+    if (!this._entryIsClear()) return;
+    this._launchOntoTrack(this.gateHold);
+    this.gateHold = null;
+  }
+
 
   _moveBobbins(dt) {
     if (!this.path || !this.track.length) return;
     const speed = this.path.total / LAP_SEC;
-    const minGap = this.path.total * MIN_SPACING_RATIO;
+    const minGap = this._minGap();
     const total = this.path.total;
     const order = this.track.slice().sort((a, b) => a.pos - b.pos);
     const returns = [];
@@ -197,18 +285,20 @@ export class Game {
 
   _feedQueue() {
     if (this.won) return;
-    while (this.track.length < TRACK_CAP && this.queue[0]) {
-      if (!this._entryIsClear()) break;
-      const b = this.queue[0];
-      this.queue.shift();
-      this.queue.push(null);
-      this._launchOntoTrack(b);
-    }
+    if (this._gateBusy()) return;
+    if (this.track.length >= TRACK_CAP) return;
+    const b = this.queue[0];
+    if (!b || b.incoming) return;
+    const start = this._pos("queue", 0);
+    this.queue.shift();
+    this.queue.push(null);
+    const end = this._pos("gate");
+    this._startFlight(b, start, end, "to-gate");
   }
 
   _entryIsClear() {
     if (!this.path) return false;
-    const minGap = this.path.total * MIN_SPACING_RATIO;
+    const minGap = this._minGap();
     const entry = this.path.entryDist;
     for (const b of this.track) {
       let d = b.pos - entry;
@@ -424,45 +514,30 @@ export class Game {
   }
 
   /* ---- grid interactions ---- */
-  tapGrid(index) {
+  queueOccupancy() {
+    return this.queue.filter((c) => c).length;
+  }
+
+  tapGrid(index, fromPos) {
     const b = this.grid[index];
     if (!b || this.won) return { ok: false, reason: "empty" };
-    if (this.track.length < TRACK_CAP) {
-      if (!this._entryIsClear()) {
-        // wait in queue if there's room, else stay (will launch next tick if we put in queue)
-        // Brief: if track has <5, go straight onto the track at entry; entry waits for a gap if needed.
-        // We'll park it in a pending launch if entry isn't clear, by putting it in a special "entering" state
-        // Simplest: if not clear, send to queue if the track is "effectively busy", but brief says go to track if <5.
-        // Hold on a pending list at the entry.
-        return this._sendToTrackOrWait(index);
-      }
-      return this._sendToTrackOrWait(index);
+    const start = fromPos || this._pos("grid", index);
+    const queueHasWaiters = this.queueOccupancy() > 0 || this.flights.some((f) => f.kind === "to-queue");
+    const canDirect = this.track.length < TRACK_CAP && !queueHasWaiters && !this._gateBusy();
+    if (canDirect) {
+      this.grid[index] = null;
+      this._startFlight(b, start, this._pos("gate"), "to-gate");
+      this.emit("to-gate", { color: b.color });
+      return { ok: true, reason: "to-gate" };
     }
     const qi = this.queue.findIndex((c) => !c);
     if (qi < 0) return { ok: false, reason: "queue-full" };
-    this.queue[qi] = this.grid[index];
     this.grid[index] = null;
+    const placeholder = { id: b.id, color: b.color, count: b.count, incoming: true };
+    this.queue[qi] = placeholder;
+    this._startFlight(b, start, this._pos("queue", qi), "to-queue", qi, placeholder);
     this.emit("queue", { index: qi });
     return { ok: true, reason: "queued" };
-  }
-
-  _sendToTrackOrWait(index) {
-    const b = this.grid[index];
-    if (!b) return { ok: false };
-    this.grid[index] = null;
-    if (this.track.length < TRACK_CAP && this._entryIsClear()) {
-      this._launchOntoTrack(b);
-      return { ok: true, reason: "track" };
-    }
-    // Track has room but entry blocked: use first queue slot (FIFO still feeds).
-    const qi = this.queue.findIndex((c) => !c);
-    if (qi >= 0) {
-      this.queue[qi] = b;
-      return { ok: true, reason: "wait-entry" };
-    }
-    // No queue space either — put it back (shouldn't happen often if track < 5)
-    this.grid[index] = b;
-    return { ok: false, reason: "entry-blocked" };
   }
 
   dropGrid(from, to) {
@@ -512,7 +587,30 @@ export class Game {
     return this.picture && Object.values(this.remaining).every((n) => n <= 0);
   }
 
+  _flushFlights() {
+    for (const f of this.flights) {
+      const b = { id: f.id, color: f.color, count: f.count };
+      if (f.kind === "to-gate") this.gateHold = this.gateHold || b;
+      else if (f.kind === "to-queue") {
+        if (f.slot) { f.slot.incoming = false; Object.assign(f.slot, b); }
+        else if (f.queueIndex != null) this.queue[f.queueIndex] = b;
+      }
+    }
+    this.flights = [];
+    this._tryEnterGate();
+    if (this.gateHold) {
+      const b = this.gateHold;
+      this.gateHold = null;
+      if (this.track.length < TRACK_CAP) this._launchOntoTrack(b);
+      else {
+        const qi = this.queue.findIndex((c) => !c);
+        if (qi >= 0) this.queue[qi] = b;
+      }
+    }
+  }
+
   serialize() {
+    this._flushFlights();
     return {
       coins: this.coins,
       sound: this.sound,
@@ -595,8 +693,10 @@ export function computeLayout(canvasW, canvasH, picW, picH) {
     h: canvasH - padT - padB,
     r: 0,
   };
-  loop.r = Math.min(56 * scale, loop.w * 0.2, loop.h * 0.2);
-  const innerPad = trackStroke / 2 + 10 * scale;
+  loop.r = Math.min(44 * scale, loop.w * 0.16, loop.h * 0.16);
+  // Picture must sit fully inside the straight rails; otherwise corner
+  // pixels never line up with a firing side and the level can stall.
+  const innerPad = Math.max(trackStroke / 2 + 10 * scale, loop.r + 6 * scale);
   const innerW = loop.w - innerPad * 2;
   const innerH = loop.h - innerPad * 2;
   const cell = Math.min(innerW / picW, innerH / picH);

@@ -3,7 +3,7 @@ import { loadSave, writeSave, clearSave } from "./storage.js";
 import { START_COINS } from "./config.js";
 import { setSoundEnabled, stitchTick, mergePop, whoosh, winChime } from "./audio.js";
 import { resizeCanvas, drawFrame } from "./render.js";
-import { fitGame, bindUI, renderChrome, flashMerge, shakeQueue } from "./ui.js";
+import { fitGame, bindUI, renderChrome, flashMerge, shakeQueue, attachPositions, renderFlights } from "./ui.js";
 
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
@@ -48,6 +48,7 @@ if (saved) {
   startLevel(0);
 }
 
+attachPositions(game);
 bindUI(game, {
   onChange(relayout) {
     if (relayout) layoutNow();
@@ -96,6 +97,7 @@ function loop(now) {
     }
   }
   if (game.layout) drawFrame(ctx, game, now / 1000);
+  renderFlights(game);
   accSave += dt;
   if (accSave > 1.5) { accSave = 0; persist(); }
   requestAnimationFrame(loop);

@@ -57,6 +57,7 @@ export function bindUI(game, hooks) {
   });
 
   setupGridPointer(game, hooks);
+  attachPositions(game);
 
   // Unlock audio on first interaction
   const unlock = () => { audio.unlock(); window.removeEventListener("pointerdown", unlock); };
@@ -126,7 +127,7 @@ function setupGridPointer(game, hooks) {
         hooks.flashMerge(res.index);
       }
     } else {
-      const res = game.tapGrid(from);
+      const res = game.tapGrid(from, game.posOf ? game.posOf("grid", from) : null);
       if (res.reason === "queue-full") {
         audio.shakeClick();
         hooks.shakeQueue();
@@ -181,8 +182,9 @@ export function renderChrome(game) {
 function renderQueue(game) {
   const el = document.getElementById("queue");
   const html = game.queue.map((b, i) => {
-    const tag = i === 0 && b ? `<span class="slot-next-tag">NEXT</span>` : "";
-    return `<div class="slot" data-index="${i}">${tag}${b ? bobbinHTML(b) : ""}</div>`;
+    const ready = b && !b.incoming;
+    const tag = i === 0 && ready ? `<span class="slot-next-tag">NEXT</span>` : "";
+    return `<div class="slot" data-index="${i}">${tag}${ready ? bobbinHTML(b) : ""}</div>`;
   }).join("");
   el.innerHTML = html;
 }
@@ -237,4 +239,71 @@ export function shakeQueue() {
   void el.offsetWidth;
   el.classList.add("shake");
   setTimeout(() => el.classList.remove("shake"), 450);
+}
+
+
+export function attachPositions(game) {
+  const gameEl = document.getElementById("game");
+  const rel = (el) => {
+    if (!el || !gameEl) return null;
+    const g = gameEl.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const s = g.width / 390 || 1;
+    return {
+      x: (r.left + r.width / 2 - g.left) / s,
+      y: (r.top + r.height / 2 - g.top) / s,
+    };
+  };
+  game.posOf = (kind, index = 0) => {
+    if (kind === "gate") {
+      const canvas = document.getElementById("stage");
+      if (!canvas || !game.path) return { x: 56, y: 300 };
+      const pt = game.path.at(game.path.entryDist);
+      const cr = canvas.getBoundingClientRect();
+      const g = gameEl.getBoundingClientRect();
+      const s = g.width / 390 || 1;
+      const x = cr.left + (pt.x / canvas.width) * cr.width;
+      const y = cr.top + (pt.y / canvas.height) * cr.height;
+      return { x: (x - g.left) / s, y: (y - g.top) / s };
+    }
+    if (kind === "queue") return rel(document.querySelector(`#queue .slot[data-index="${index}"]`)) || { x: 80 + index * 60, y: 430 };
+    if (kind === "grid") return rel(document.querySelector(`.grid-slot[data-index="${index}"]`)) || { x: 80, y: 600 };
+    return { x: 0, y: 0 };
+  };
+}
+
+export function renderFlights(game) {
+  const layer = document.getElementById("flight-layer");
+  if (!layer) return;
+  const items = [];
+  for (const f of game.flights || []) {
+    const p = game.flightPoint(f);
+    items.push({ id: f.id, color: f.color, count: f.count, x: p.x, y: p.y });
+  }
+  if (game.gateHold) {
+    const p = game._pos("gate");
+    items.push({ id: game.gateHold.id, color: game.gateHold.color, count: game.gateHold.count, x: p.x, y: p.y });
+  }
+  const have = new Set();
+  for (const it of items) {
+    have.add(String(it.id));
+    let el = layer.querySelector(`[data-flight="${it.id}"]`);
+    if (!el) {
+      el = document.createElement("div");
+      el.dataset.flight = String(it.id);
+      el.className = "flight-bobbin";
+      el.innerHTML = bobbinHTML({ id: it.id, color: it.color, count: it.count });
+      layer.appendChild(el);
+    } else {
+      const c = el.querySelector(".count");
+      if (c && c.textContent !== String(it.count)) {
+        el.innerHTML = bobbinHTML({ id: it.id, color: it.color, count: it.count });
+      }
+    }
+    el.style.left = it.x + "px";
+    el.style.top = it.y + "px";
+  }
+  layer.querySelectorAll("[data-flight]").forEach((el) => {
+    if (!have.has(el.dataset.flight)) el.remove();
+  });
 }
