@@ -108,9 +108,12 @@ export class Game {
 
   _minGap() {
     const scale = (this.layout && this.layout.scale) || 1;
-    const bySize = 70 * scale;
+    const bySize = 56 * scale; // a bit over two bobbin radii, close convoy
     const byRatio = this.path ? this.path.total * MIN_SPACING_RATIO : bySize;
-    return Math.max(bySize, byRatio * 0.75);
+    const raw = Math.max(bySize, byRatio * 0.75);
+    // Five bobbins must always fit with slack, or the pack jams in a corner.
+    if (this.path) return Math.min(raw, this.path.total / (TRACK_CAP + 0.4));
+    return raw;
   }
 
   _pos(kind, index = 0) {
@@ -190,21 +193,33 @@ export class Game {
   _moveBobbins(dt) {
     if (!this.path || !this.track.length) return;
     const speed = this.path.total / LAP_SEC;
+    const step = speed * dt;
     const minGap = this._minGap();
     const total = this.path.total;
     const order = this.track.slice().sort((a, b) => a.pos - b.pos);
-    const returns = [];
-    for (let i = 0; i < order.length; i++) {
-      const b = order[i];
-      let dest = b.pos + speed * dt;
-      const ahead = order[(i + 1) % order.length];
-      if (ahead && ahead !== b) {
-        let aheadPos = ahead.pos;
-        if (aheadPos <= b.pos + 1e-6) aheadPos += total;
-        const maxDest = aheadPos - minGap * 0.85;
-        if (dest > maxDest) dest = maxDest;
+    const n = order.length;
+    // Unwrapped dest in the same lap-frame as current pos. The bobbin ahead
+    // of i is always (i+1) in this ring; the last one's ahead is first+total.
+    // Never use a value-based wrap test on equal positions — that lets two
+    // bobbins stack on the same spot and then pass through each other.
+    const next = order.map((b) => b.pos + step);
+    if (n > 1) {
+      for (let pass = 0; pass < n + 2; pass++) {
+        for (let i = n - 1; i >= 0; i--) {
+          const j = (i + 1) % n;
+          const ahead = next[j] + (j === 0 ? total : 0);
+          const maxDest = ahead - minGap;
+          if (next[i] > maxDest) next[i] = maxDest;
+        }
       }
-      const crossed = dest >= total;
+    }
+    const returns = [];
+    for (let i = 0; i < n; i++) {
+      const b = order[i];
+      let dest = next[i];
+      if (dest < b.pos) dest = b.pos; // never reverse
+      const crossed = dest >= total - 1e-9 && b.pos < total - 1e-9;
+      b.prevPos = b.pos;
       b.pos = ((dest % total) + total) % total;
       if (crossed) {
         if (!b.firedThisLap) b.idleLaps = (b.idleLaps || 0) + 1;
@@ -216,36 +231,56 @@ export class Game {
     for (const b of returns) this._returnBobbin(b);
   }
 
+  _pathSamples(fromPos, toPos) {
+    const total = this.path.total;
+    let span = toPos - fromPos;
+    if (span < 0) span += total;
+    const cell = (this.layout && this.layout.cell) || 16;
+    const step = Math.max(4, cell * 0.35);
+    const n = Math.max(1, Math.ceil(span / step));
+    const pts = [];
+    for (let i = 1; i <= n; i++) pts.push(this.path.at(fromPos + (span * i) / n));
+    return pts;
+  }
+
   _tryFire(dt) {
+    if (this.won) return;
     const interval = 1 / FIRE_PER_SEC;
     for (const b of this.track) {
       if (b.count <= 0) continue;
       b.fireCd = (b.fireCd || 0) - dt;
-      if (b.fireCd > 0) continue;
-      const pt = this.path.at(b.pos);
-      if (!pt.straight) continue;
-      const hit = this._nearestFromSide(pt);
-      if (!hit) continue;
-      if (hit.color !== b.color) continue; // blocked
-      if (this.picture.reserved[hit.r][hit.c] || this.picture.filled[hit.r][hit.c]) continue;
-
-      this.picture.reserved[hit.r][hit.c] = true;
-      b.count -= 1;
-      b.firedThisLap = true;
-      b.fireCd = interval;
-      const dest = this._cellCenter(hit.c, hit.r);
-      this.stitches.push({
-        color: b.color,
-        x0: pt.x,
-        y0: pt.y,
-        x1: dest.x,
-        y1: dest.y,
-        r: hit.r,
-        c: hit.c,
-        t: 0,
-        dur: STITCH_FLY_SEC,
-      });
-      this.emit("fire", { color: b.color });
+      const from = (b.prevPos == null) ? b.pos : b.prevPos;
+      const samples = this._pathSamples(from, b.pos);
+      while (b.fireCd <= 0 && b.count > 0) {
+        let shot = false;
+        for (const pt of samples) {
+          if (!pt.straight) continue;
+          const hit = this._nearestFromSide(pt);
+          if (!hit) continue;
+          if (hit.color !== b.color) continue;
+          if (this.picture.reserved[hit.r][hit.c] || this.picture.filled[hit.r][hit.c]) continue;
+          this.picture.reserved[hit.r][hit.c] = true;
+          b.count -= 1;
+          b.firedThisLap = true;
+          b.fireCd += interval;
+          const dest = this._cellCenter(hit.c, hit.r);
+          this.stitches.push({
+            color: b.color,
+            x0: pt.x,
+            y0: pt.y,
+            x1: dest.x,
+            y1: dest.y,
+            r: hit.r,
+            c: hit.c,
+            t: 0,
+            dur: STITCH_FLY_SEC,
+          });
+          this.emit("fire", { color: b.color });
+          shot = true;
+          break;
+        }
+        if (!shot) break;
+      }
     }
   }
 
@@ -292,6 +327,7 @@ export class Game {
     const start = this._pos("queue", 0);
     this.queue.shift();
     this.queue.push(null);
+    this._normalizeQueue();
     const end = this._pos("gate");
     this._startFlight(b, start, end, "to-gate");
   }
@@ -561,12 +597,28 @@ export class Game {
     return { ok: false, reason: "snap" };
   }
 
+  _normalizeQueue() {
+    if (!Array.isArray(this.queue)) this.queue = [];
+    while (this.queue.length < QUEUE_CAP) this.queue.push(null);
+    if (this.queue.length > QUEUE_CAP) this.queue.length = QUEUE_CAP;
+  }
+
   _checkWin() {
     if (this.won) return;
     const left = Object.values(this.remaining).reduce((a, b) => a + b, 0);
     if (left > 0) return;
-    // wait for in-flight stitches
-    if (this.stitches.length) return;
+    // Settle any in-flight stitches instantly, then freeze the track.
+    // Firing must not continue under the Level Complete overlay.
+    for (const st of this.stitches) {
+      if (!this.picture.filled[st.r][st.c] && this.picture.color[st.r][st.c] === st.color) {
+        this.picture.filled[st.r][st.c] = true;
+        this.remaining[st.color] = Math.max(0, (this.remaining[st.color] || 0) - 1);
+      }
+      this.picture.reserved[st.r][st.c] = false;
+    }
+    this.stitches = [];
+    this.flights = [];
+    this.gateHold = null;
     this.won = true;
     const time = this.elapsed;
     const spawns = this.spawnsUsed;
@@ -663,6 +715,7 @@ export class Game {
       this.grid = data.grid;
       this.track = data.track || [];
       this.queue = data.queue || Array(QUEUE_CAP).fill(null);
+      this._normalizeQueue();
       this.won = !!data.won;
       this.winStats = data.winStats || null;
       this.spawnsUsed = data.spawnsUsed || 0;

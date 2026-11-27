@@ -181,12 +181,14 @@ export function renderChrome(game) {
 
 function renderQueue(game) {
   const el = document.getElementById("queue");
-  const html = game.queue.map((b, i) => {
+  const slots = [];
+  for (let i = 0; i < 5; i++) {
+    const b = (game.queue && game.queue[i]) || null;
     const ready = b && !b.incoming;
     const tag = i === 0 && ready ? `<span class="slot-next-tag">NEXT</span>` : "";
-    return `<div class="slot" data-index="${i}">${tag}${ready ? bobbinHTML(b) : ""}</div>`;
-  }).join("");
-  el.innerHTML = html;
+    slots.push(`<div class="slot" data-index="${i}">${tag}${ready ? bobbinHTML(b) : ""}</div>`);
+  }
+  el.innerHTML = slots.join("");
 }
 
 function renderGrid(game) {
@@ -275,6 +277,7 @@ export function attachPositions(game) {
 export function renderFlights(game) {
   const layer = document.getElementById("flight-layer");
   if (!layer) return;
+  if (game.won) { layer.innerHTML = ""; return; }
   const items = [];
   for (const f of game.flights || []) {
     const p = game.flightPoint(f);

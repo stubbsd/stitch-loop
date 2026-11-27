@@ -29,9 +29,9 @@ export function drawFrame(ctx, game, t) {
   drawTrack(ctx, game, t);
   drawMeter(ctx, game);
   drawPicture(ctx, game, t);
-  drawStitches(ctx, game);
+  if (!game.won) drawStitches(ctx, game);
   drawTrackBobbins(ctx, game);
-  drawParticles(ctx, game);
+  if (!game.won) drawParticles(ctx, game);
   if (game.won) drawWinGlow(ctx, game, t);
 
   ctx.restore();
@@ -77,7 +77,7 @@ function drawTrack(ctx, game) {
   ctx.lineWidth = 8;
   ctx.stroke();
 
-  // Entry highlight at bottom-left of the bottom straight
+  // Entry highlight along the bottom rail, heading right (CCW).
   const s = game.layout.scale || 1;
   const entry = game.path.at(game.path.entryDist);
   const along = Math.min(64 * s, loop.w * 0.18);
@@ -95,32 +95,32 @@ function drawTrack(ctx, game) {
   ctx.lineWidth = 8 * s;
   ctx.stroke();
 
-  // U-shaped entry gate at the bottom of the left rail, opening upward
-  // so bobbins enter and go UP (clockwise). Gold/amber in our palette.
+  // U-shaped entry gate on the bottom rail, opening to the RIGHT
+  // so bobbins enter and travel right along the bottom (counter-clockwise).
   const post = 6 * s;
-  const gateW = trackStroke * 0.95 + post * 0.4;
-  const gateH = 22 * s;
-  const gx = entry.x - gateW / 2;
-  const gy = entry.y + trackStroke * 0.15;
+  const arm = 22 * s;
+  const gap = trackStroke * 0.95;
+  const gx = entry.x - post * 0.35;
+  const topY = entry.y - gap / 2 - post;
   ctx.fillStyle = "#FFC94A";
   ctx.strokeStyle = "#C49200";
   ctx.lineWidth = 1.2 * s;
-  // left post
-  roundRect(ctx, gx, gy - gateH, post, gateH + post, 2 * s);
+  // top arm
+  roundRect(ctx, gx, topY, arm, post, 2 * s);
   ctx.fill(); ctx.stroke();
-  // right post
-  roundRect(ctx, gx + gateW - post, gy - gateH, post, gateH + post, 2 * s);
+  // bottom arm
+  roundRect(ctx, gx, entry.y + gap / 2, arm, post, 2 * s);
   ctx.fill(); ctx.stroke();
-  // sill (bottom of the U)
-  roundRect(ctx, gx, gy, gateW, post, 2 * s);
+  // left sill
+  roundRect(ctx, gx, topY, post, gap + post * 2, 2 * s);
   ctx.fill(); ctx.stroke();
-  // chevron pointing UP the left rail
+  // chevron pointing RIGHT along the bottom rail
   ctx.fillStyle = "#FFE08A";
   ctx.beginPath();
-  const ex = entry.x, ey = entry.y - 10 * s;
-  ctx.moveTo(ex - 7 * s, ey + 8 * s);
-  ctx.lineTo(ex, ey - 6 * s);
-  ctx.lineTo(ex + 7 * s, ey + 8 * s);
+  const ex = entry.x + 12 * s, ey = entry.y;
+  ctx.moveTo(ex - 6 * s, ey - 7 * s);
+  ctx.lineTo(ex + 8 * s, ey);
+  ctx.lineTo(ex - 6 * s, ey + 7 * s);
   ctx.closePath();
   ctx.fill();
 
@@ -268,11 +268,15 @@ function drawTrackBobbins(ctx, game) {
   }
 }
 
-function drawBobbin(ctx, x, y, color, count, scale = 1) {
+function drawBobbin(ctx, x, y, color, count, scale = 1, angle = 0) {
   const pal = COLORS[color] || COLORS.coral;
   const rad = bobbinRadius(count) * scale;
   ctx.save();
   ctx.translate(x, y);
+  // Spool may follow the rail; the count badge is always drawn upright
+  // in screen space (see restore below) so numbers never go sideways.
+  ctx.save();
+  if (angle) ctx.rotate(angle);
 
   // drop shadow
   ctx.beginPath();
@@ -325,6 +329,8 @@ function drawBobbin(ctx, x, y, color, count, scale = 1) {
   ctx.arc(0, 0, coreR * 0.45, 0, Math.PI * 2);
   ctx.fillStyle = "#120A06";
   ctx.fill();
+
+  ctx.restore(); // end spool rotation — badge stays screen-upright
 
   // count badge — large, bold, dark pill, readable at phone size
   const label = String(count);
