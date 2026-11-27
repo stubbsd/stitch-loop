@@ -797,8 +797,9 @@ const PROC_PAL = ["R", "C", "M", "P", "G", "V", "S", "U"];
 
 export function generateProcedural(index, rng) {
   const after = index - 30;
-  const size = Math.min(28, 16 + Math.floor(after / 4));
-  const nCol = Math.min(5, 2 + Math.floor(after / 8));
+  const size = Math.min(28, 16 + Math.floor(after / 3));
+  // Ramp colour count: 4 from the first procedural level, up to all 8 later.
+  const nCol = Math.min(8, 4 + Math.floor(after / 5));
   const colors = [];
   const used = new Set();
   // Prefer a spread-out hue set so neighbouring colours stay easy to tell apart.

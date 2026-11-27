@@ -132,7 +132,27 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+  // GitHub Pages caches sw.js for up to 10 minutes; skip the HTTP cache
+  // and check for a new worker on load and whenever the app is opened again.
+  // Reload only when replacing an already-active worker (home-screen / return visit).
+  // A first visit has no controller, so claiming would otherwise bounce the page.
+  let refreshing = false;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+  const register = () => navigator.serviceWorker
+    .register("./sw.js", { updateViaCache: "none" })
+    .then((reg) => {
+      reg.update();
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") reg.update();
+      });
+    })
+    .catch(() => {});
+  register();
 }
 
 window.StitchLoop = {

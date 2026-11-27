@@ -1,5 +1,5 @@
-/* Stitch Loop service worker — cache-first, same-origin only, no external requests. */
-const CACHE = "stitch-loop-v10";
+/* Stitch Loop service worker — network-first for the shell, cache-first for fonts/icons. */
+const CACHE = "stitch-loop-v11";
 const ASSETS = [
   "./",
   "./index.html",
@@ -24,6 +24,12 @@ const ASSETS = [
   "./icons/icon-512.png",
 ];
 
+function isShell(request, url) {
+  if (request.mode === "navigate") return true;
+  const path = url.pathname;
+  return path.endsWith("/") || path.endsWith(".html") || path.endsWith(".js") || path.endsWith(".css");
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
@@ -31,21 +37,44 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    const stale = keys.filter((k) => k !== CACHE);
+    const upgrading = stale.length > 0;
+    await Promise.all(stale.map((k) => caches.delete(k)));
+    await self.clients.claim();
+    // Old pages (v9 and earlier) have no reload listener. On a real upgrade,
+    // navigate every window so a home-screen PWA picks up the new shell now.
+    if (upgrading) {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      await Promise.all(windows.map((c) => c.navigate(c.url).catch(() => {})));
+    }
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (event.request.method !== "GET") return;
+
+  if (isShell(event.request, url)) {
+    event.respondWith(
+      fetch(event.request).then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        }
+        return res;
+      }).catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
       return fetch(event.request).then((res) => {
-        if (res.ok && event.request.method === "GET") {
+        if (res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put(event.request, copy));
         }

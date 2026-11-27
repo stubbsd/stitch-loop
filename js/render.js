@@ -188,7 +188,9 @@ function drawPicture(ctx, game, t) {
   const { cell, picX, picY } = game.layout;
   const pic = game.picture;
   if (!pic) return;
-  const gap = Math.max(0.6, cell * 0.08);
+  // Almost flush so neighbouring stitches read as one solid picture,
+  // not a grid with gutters showing through.
+  const gap = Math.max(0.15, cell * 0.012);
   const s = cell - gap;
   const glow = game.won ? 0.35 + Math.sin((t || 0) * 4) * 0.1 : 0;
   const plate = contentRect(game);
@@ -203,8 +205,7 @@ function drawPicture(ctx, game, t) {
     ctx.restore();
   }
 
-  // Fabric plate behind the visible art only, so the picture can sit large
-  // inside the track without a wide empty grid around it.
+  // Plain dark plate — no empty grid behind the starting picture.
   roundRect(ctx, plate.x - 4, plate.y - 4, plate.w + 8, plate.h + 8, 8);
   ctx.fillStyle = "#10182C";
   ctx.fill();
@@ -215,47 +216,75 @@ function drawPicture(ctx, game, t) {
       const y = picY + r * cell + gap / 2;
       const color = pic.color[r][c];
       const filled = pic.filled[r][c];
-      if (!color) {
-        const box = plate.box;
-        const inside = r >= box.r0 && r <= box.r0 + box.h - 1 && c >= box.c0 && c <= box.c0 + box.w - 1;
-        if (inside) {
-          ctx.fillStyle = "#0C1324";
-          ctx.fillRect(x, y, s, s);
-        }
-        continue;
-      }
+      if (!color) continue; // never draw a grid through unfilled padding
       if (filled) {
-        // Bright finished stitch still in the picture.
-        const pal = COLORS[color];
-        ctx.fillStyle = pal.dark;
-        ctx.fillRect(x, y, s, s);
-        ctx.fillStyle = pal.hex;
-        ctx.fillRect(x + 0.4, y + 0.4, s - 0.8, s - 0.8);
-        ctx.strokeStyle = pal.light;
-        ctx.lineWidth = Math.max(1.1, s * 0.2);
-        ctx.lineCap = "round";
-        const p = Math.max(0.8, s * 0.22);
-        ctx.beginPath();
-        ctx.moveTo(x + p, y + p);
-        ctx.lineTo(x + s - p, y + s - p);
-        ctx.moveTo(x + s - p, y + p);
-        ctx.lineTo(x + p, y + s - p);
-        ctx.stroke();
-        if (glow) {
-          ctx.globalAlpha = glow;
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-        }
+        drawYarnPixel(ctx, x, y, s, COLORS[color], glow);
       } else {
-        // Collected: empty grid cell.
-        ctx.fillStyle = "#0C1324";
-        ctx.fillRect(x, y, s, s);
-        ctx.strokeStyle = "rgba(255,255,255,0.06)";
-        ctx.lineWidth = 0.6;
-        ctx.strokeRect(x + 0.4, y + 0.4, s - 0.8, s - 0.8);
+        // Collected: clearly empty recessed cell.
+        const rr = Math.max(1, s * 0.12);
+        roundRect(ctx, x, y, s, s, rr);
+        ctx.fillStyle = "#070B16";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
       }
     }
   }
+}
+
+function drawYarnPixel(ctx, x, y, s, pal, glow) {
+  const rr = Math.max(0.8, s * 0.1);
+  ctx.save();
+  // underside shadow for a thick yarn block
+  roundRect(ctx, x, y + Math.max(1, s * 0.06), s, s, rr);
+  ctx.fillStyle = pal.dark;
+  ctx.fill();
+  // saturated body
+  const g = ctx.createLinearGradient(x, y, x + s, y + s);
+  g.addColorStop(0, pal.light);
+  g.addColorStop(0.38, pal.hex);
+  g.addColorStop(1, pal.dark);
+  roundRect(ctx, x, y, s, s, rr);
+  ctx.fillStyle = g;
+  ctx.fill();
+  // clip yarn windings to the block
+  ctx.beginPath();
+  rounded(ctx, x, y, s, s, rr);
+  ctx.clip();
+  const step = Math.max(2, s * 0.2);
+  ctx.lineCap = "round";
+  ctx.lineWidth = Math.max(1.2, s * 0.1);
+  ctx.strokeStyle = pal.light;
+  ctx.globalAlpha = 0.5;
+  for (let i = y + step * 0.35; i < y + s; i += step) {
+    ctx.beginPath();
+    ctx.moveTo(x - 1, i);
+    ctx.lineTo(x + s + 1, i + s * 0.05);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = pal.dark;
+  ctx.globalAlpha = 0.28;
+  for (let i = y + step * 0.8; i < y + s; i += step) {
+    ctx.beginPath();
+    ctx.moveTo(x - 1, i);
+    ctx.lineTo(x + s + 1, i + s * 0.05);
+    ctx.stroke();
+  }
+  // soft highlight
+  ctx.globalAlpha = 0.4;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.beginPath();
+  ctx.ellipse(x + s * 0.32, y + s * 0.28, s * 0.3, s * 0.16, -0.45, 0, Math.PI * 2);
+  ctx.fill();
+  if (glow) {
+    ctx.globalAlpha = glow;
+    ctx.strokeStyle = pal.light;
+    ctx.lineWidth = 2;
+    roundRect(ctx, x + 0.5, y + 0.5, s - 1, s - 1, rr);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawStitches(ctx, game) {

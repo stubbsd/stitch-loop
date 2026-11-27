@@ -1,4 +1,4 @@
-import { COLORS, sizeBand } from "./config.js";
+import { COLORS, sizeBand, APP_VERSION } from "./config.js";
 import { bobbinHTML } from "./render.js";
 import * as audio from "./audio.js";
 
@@ -120,6 +120,10 @@ export function renderChrome(game) {
   const $ = (id) => document.getElementById(id);
   $("level-pill").textContent = `Level ${game.levelIndex + 1}`;
   $("btn-boost").classList.toggle("on", !!game.boost);
+  const tip = $("level-tip");
+  if (tip) tip.classList.toggle("hidden", game.levelIndex !== 0 || game.won);
+  const ver = $("app-version");
+  if (ver) ver.textContent = APP_VERSION;
 
   const targets = $("targets");
   const colors = game.colors || game.neededColors();
@@ -164,7 +168,7 @@ function renderRack(game) {
 
 function stackHTML(col, colIndex, reveals) {
   const depth = col.length;
-  const peek = col.slice(0, Math.min(4, depth));
+  const peek = col.slice(0, Math.min(6, depth));
   const hidden = Math.max(0, depth - peek.length);
   // Render back-to-front so the top sits last (highest).
   const layers = [];
@@ -230,6 +234,8 @@ function renderWin(game) {
   overlay.classList.remove("hidden");
   const s = game.winStats || { stars: 1, level: game.levelIndex, undos: 0, rackSends: 0 };
   document.getElementById("win-title").innerHTML = `Level ${s.level + 1}<br>Cleared!`;
+  const copy = document.getElementById("win-copy");
+  if (copy) copy.textContent = "You pulled every colour off the picture.";
   document.getElementById("win-stars").innerHTML = [1, 2, 3].map((n) => {
     const on = n <= s.stars;
     const fill = on ? "#FFD056" : "rgba(255,255,255,0.12)";

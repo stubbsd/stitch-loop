@@ -1,4 +1,4 @@
-import { nextId, columnCountFor, LINKED_FROM, MYSTERY_FROM, mulberry32 } from "./config.js";
+import { nextId, columnCountFor, depthTargetFor, LINKED_FROM, MYSTERY_FROM, mulberry32 } from "./config.js";
 
 function walkLine(pixels, filled, axis, index, fromEnd) {
   const h = pixels.length, w = pixels[0].length;
@@ -50,18 +50,19 @@ export function peelLayers(pixels) {
   return layers;
 }
 
-export function splitExact(total, maxPieces, rng) {
+export function splitExact(total, maxPieces, rng, minSize = 4) {
   const pieces = [];
   let left = total;
-  const target = Math.max(1, Math.min(maxPieces, 1 + Math.floor(total / 16)));
-  const bands = [6, 8, 10, 12, 14, 16, 20, 24, 30, 40];
-  for (let i = 0; i < target - 1 && left > 5; i++) {
+  const hardMax = Math.max(1, Math.floor(total / minSize));
+  const target = Math.max(1, Math.min(maxPieces, hardMax));
+  const bands = [4, 5, 6, 8, 10, 12, 14, 16, 20, 24, 30, 40];
+  for (let i = 0; i < target - 1 && left > minSize; i++) {
     const remainPieces = target - i;
     let share = Math.round(left / remainPieces);
-    share = Math.max(4, Math.min(left - 4 * (remainPieces - 1), share));
-    if (rng() < 0.75) {
+    share = Math.max(minSize, Math.min(left - minSize * (remainPieces - 1), share));
+    if (rng() < 0.7) {
       share = bands.reduce((best, b) => (Math.abs(b - share) < Math.abs(best - share) ? b : best), bands[0]);
-      share = Math.max(4, Math.min(left - 4, share));
+      share = Math.max(minSize, Math.min(left - minSize, share));
     }
     pieces.push(share);
     left -= share;
@@ -87,6 +88,7 @@ function makeBob(color, count, extra = {}) {
 export function packColumns(parsed, levelIndex, rng) {
   const nCols = columnCountFor(levelIndex);
   const levelNo = levelIndex + 1;
+  const { min: minDepth, max: maxDepth } = depthTargetFor(levelIndex);
   const layers = peelLayers(parsed.pixels);
   const firstLayer = new Map();
   const layerAmount = {};
@@ -98,13 +100,37 @@ export function packColumns(parsed, levelIndex, rng) {
       layerAmount[color][d] = (layerAmount[color][d] || 0) + n;
     }
   });
+  const firstColors = new Set(Object.keys(layers[0] || {}));
+
+  // Split stitches into enough bobbins to fill deep, mixed columns.
+  const colors = parsed.colorList.filter((c) => (parsed.counts[c] || 0) > 0);
+  const targetDepth = minDepth + Math.round((maxDepth - minDepth) * (levelNo > 7 ? 0.75 : 0.4));
+  const wantTotal = nCols * targetDepth;
+  const maxParts = colors.map((c) => Math.max(1, Math.floor((parsed.counts[c] || 0) / 4)));
+  const weight = colors.map((c) => parsed.counts[c] || 0);
+  const weightSum = weight.reduce((a, b) => a + b, 0) || 1;
+  const partsWant = colors.map((c, i) => {
+    const fair = Math.round(wantTotal * (weight[i] / weightSum));
+    return Math.max(1, Math.min(maxParts[i], fair));
+  });
+  let assignedParts = partsWant.reduce((a, b) => a + b, 0);
+  // Stretch toward wantTotal if some colours can still split.
+  let guard = 0;
+  while (assignedParts < wantTotal && guard++ < 80) {
+    let best = -1, room = 0;
+    for (let i = 0; i < colors.length; i++) {
+      const left = maxParts[i] - partsWant[i];
+      if (left > room) { room = left; best = i; }
+    }
+    if (best < 0) break;
+    partsWant[best]++;
+    assignedParts++;
+  }
 
   const items = []; // {color, count, depth}
-  for (const color of parsed.colorList) {
+  colors.forEach((color, ci) => {
     const total = parsed.counts[color] || 0;
-    if (total <= 0) continue;
-    const maxPieces = Math.min(nCols + 1, 1 + Math.floor(total / 14));
-    const parts = splitExact(total, maxPieces, rng);
+    const parts = splitExact(total, partsWant[ci], rng);
     let assigned = 0;
     const byLayer = layerAmount[color] || [];
     for (const n of parts) {
@@ -117,37 +143,119 @@ export function packColumns(parsed, levelIndex, rng) {
       items.push({ color, count: n, depth });
       assigned += n;
     }
-  }
+  });
+  // Shallow (early-peel) first, but shuffle same-depth so colours interleave.
   items.sort((a, b) => a.depth - b.depth || a.color.localeCompare(b.color) || b.count - a.count);
+  const byDepth = [];
+  for (const it of items) {
+    (byDepth[it.depth] || (byDepth[it.depth] = [])).push(it);
+  }
+  const dealt = [];
+  for (const group of byDepth) {
+    if (!group) continue;
+    for (let i = group.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = group[i]; group[i] = group[j]; group[j] = tmp;
+    }
+    dealt.push(...group);
+  }
 
   const cols = Array.from({ length: nCols }, () => []);
-  // Deal shallow items first so tops are early-peel colours.
-  for (const it of items) {
+  for (const it of dealt) {
     let best = 0;
     let bestScore = Infinity;
     for (let c = 0; c < nCols; c++) {
-      const len = cols[c].length;
-      // Prefer shorter columns; slight bias to spread colours.
-      const sameTop = cols[c][0] && cols[c][0].color === it.color && it.depth === 0 ? 0.4 : 0;
-      const score = len * 2 + sameTop + (c * 0.01);
+      const col = cols[c];
+      if (col.length >= maxDepth) continue;
+      const above = col[col.length - 1];
+      const sameAsAbove = above && above.color === it.color ? 2.6 : 0;
+      const sameAsTop = col[0] && col[0].color === it.color ? 0.4 : 0;
+      const underMin = col.length < minDepth ? -8 : 0;
+      const score = col.length * 2 + sameAsAbove + sameAsTop + underMin + c * 0.01;
       if (score < bestScore) { bestScore = score; best = c; }
+    }
+    // If every column is at max, fall back to the shortest.
+    if (bestScore === Infinity) {
+      // All columns are at max depth — merge this piece into a same-colour bobbin.
+      let merged = false;
+      for (const col of cols) {
+        const hit = col.find((b) => b.color === it.color && !b.linkId);
+        if (hit) { hit.count += it.count; merged = true; break; }
+      }
+      if (!merged) {
+        const shortest = cols.reduce((b, col, c) => (col.length < cols[b].length ? c : b), 0);
+        cols[shortest].push(makeBob(it.color, it.count));
+      }
+      continue;
     }
     cols[best].push(makeBob(it.color, it.count));
   }
 
-  // Mid / late: bury a few shallow bobbins so the player must reveal.
-  const difficulty = levelNo <= 4 ? 0 : levelNo <= 10 ? 1 : levelNo <= 20 ? 2 : 3;
-  if (difficulty >= 1) {
-    const swaps = difficulty;
-    for (let s = 0; s < swaps; s++) {
-      const c = Math.floor(rng() * nCols);
-      if (cols[c].length >= 2) {
-        const j = 1 + Math.floor(rng() * (cols[c].length - 1));
-        // Don't bury the only remaining copy of an outermost colour too often
-        // on early mid-game — still swap for texture.
-        const tmp = cols[c][0];
-        cols[c][0] = cols[c][j];
-        cols[c][j] = tmp;
+  // Rebalance so every column sits in [minDepth, maxDepth] when we have enough bobbins.
+  const totalBobs = cols.reduce((n, col) => n + col.length, 0);
+  const canMin = Math.floor(totalBobs / nCols) >= minDepth;
+  for (let guard = 0; guard < 40; guard++) {
+    let long = 0, short = 0;
+    for (let c = 0; c < nCols; c++) {
+      if (cols[c].length > cols[long].length) long = c;
+      if (cols[c].length < cols[short].length) short = c;
+    }
+    const tooLong = cols[long].length > maxDepth;
+    const tooShort = canMin && cols[short].length < minDepth;
+    if (!tooLong && !tooShort && cols[long].length - cols[short].length <= 1) break;
+    if (cols[long].length - cols[short].length < 2) break;
+    cols[short].push(cols[long].pop());
+  }
+
+  const difficulty = levelNo <= 2 ? 0 : levelNo <= 7 ? 1 : levelNo <= 14 ? 2 : levelNo <= 20 ? 3 : 4;
+
+  // Bury some early-peel bobbins so the player must open the right column
+  // to uncover the colour they need. Wrong order parks leftovers and fills the rack.
+  const swaps = difficulty === 0 ? 1 : difficulty === 1 ? 3 : difficulty * 2;
+  for (let s = 0; s < swaps; s++) {
+    const c = Math.floor(rng() * nCols);
+    if (cols[c].length >= 2) {
+      const j = 1 + Math.floor(rng() * (cols[c].length - 1));
+      const tmp = cols[c][0];
+      cols[c][0] = cols[c][j];
+      cols[c][j] = tmp;
+    }
+  }
+
+  // Mix colours within a column so the order of sending matters.
+  if (colors.length >= 2) {
+    for (let c = 0; c < nCols; c++) {
+      const hues = new Set(cols[c].map((b) => b.color));
+      if (hues.size > 1 || !cols[c].length) continue;
+      const only = cols[c][0].color;
+      let done = false;
+      for (let d = 0; d < nCols && !done; d++) {
+        if (d === c) continue;
+        for (let i = 1; i < cols[d].length; i++) {
+          if (cols[d][i].color === only) continue;
+          // Swap a buried bobbin so this column is no longer monochrome.
+          const j = Math.max(1, cols[c].length - 1);
+          const tmp = cols[c][j];
+          cols[c][j] = cols[d][i];
+          cols[d][i] = tmp;
+          done = true;
+          break;
+        }
+      }
+    }
+  }
+
+  // Always leave at least one legal first send (an outermost colour on top).
+  const hasLegalTop = cols.some((col) => col[0] && firstColors.has(col[0].color));
+  if (!hasLegalTop) {
+    outer: for (let c = 0; c < nCols; c++) {
+      for (let i = 1; i < cols[c].length; i++) {
+        if (firstColors.has(cols[c][i].color)) {
+          const tmp = cols[c][0];
+          cols[c][0] = cols[c][i];
+          cols[c][i] = tmp;
+          break outer;
+        }
       }
     }
   }
@@ -160,7 +268,7 @@ export function packColumns(parsed, levelIndex, rng) {
     for (let attempt = 0; attempt < 12 && made < pairs; attempt++) {
       const c = Math.floor(rng() * (nCols - 1));
       if (used.has(c) || used.has(c + 1)) continue;
-      const depth = difficulty >= 2 && rng() < 0.45 ? 1 : 0;
+      const depth = made === 0 ? 0 : (difficulty >= 3 && rng() < 0.4 ? 1 : 0);
       const a = cols[c][depth];
       const b = cols[c + 1][depth];
       if (!a || !b) continue;

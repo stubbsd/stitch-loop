@@ -1,4 +1,5 @@
 export const TITLE = "Stitch Loop";
+export const APP_VERSION = "v11";
 export const TRACK_CAP = 5;
 export const RACK_CAP = 5;
 export const UNDO_PER_LEVEL = 5;
@@ -59,6 +60,18 @@ export function columnCountFor(levelIndex) {
   if (n <= 7) return 3;
   if (n <= 19) return 4;
   return 5;
+}
+
+/** Target stacked depth of each supply column. Early levels are 3–4 deep;
+ *  later ones grow to 6–8 so the puzzle is choosing which stack to send from. */
+export function depthTargetFor(levelIndex) {
+  const n = levelIndex + 1;
+  if (n <= 2) return { min: 3, max: 4 };
+  if (n <= 7) return { min: 3, max: 4 };
+  if (n <= 14) return { min: 4, max: 5 };
+  if (n <= 19) return { min: 5, max: 6 };
+  if (n <= 29) return { min: 6, max: 7 };
+  return { min: 6, max: 8 };
 }
 
 export function packBobbin(b) {
