@@ -1,5 +1,5 @@
 export const TITLE = "Stitch Loop";
-export const APP_VERSION = "v12";
+export const APP_VERSION = "v13";
 export const TRACK_CAP = 5;
 export const RACK_CAP = 5;
 export const LAP_SEC = 7;
@@ -70,7 +70,8 @@ export function depthTargetFor(levelIndex) {
   if (n <= 14) return { min: 4, max: 5 };
   if (n <= 19) return { min: 5, max: 6 };
   if (n <= 29) return { min: 6, max: 7 };
-  return { min: 6, max: 8 };
+  if (n <= 50) return { min: 6, max: 8 };
+  return { min: 7, max: 9 };
 }
 
 export function packBobbin(b) {

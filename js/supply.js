@@ -260,32 +260,111 @@ export function packColumns(parsed, levelIndex, rng) {
     }
   }
 
-  // From L8, leave exactly one legal first-layer top so a greedy "send every
-  // free column" parks leftovers and fills the rack. Early levels stay open.
-  if (levelNo >= 8) {
-    const legal = [];
-    for (let c = 0; c < nCols; c++) {
-      if (cols[c][0] && firstColors.has(cols[c][0].color)) legal.push(c);
-    }
-    const keep = legal.length ? legal[0] : -1;
-    for (const c of legal) {
-      if (c === keep) continue;
-      let swapped = false;
-      // Only swap with a buried (non-top) hidden colour so we don't
-      // just move a trap top onto another column and create a new legal top.
-      for (let d = 0; d < nCols && !swapped; d++) {
-        for (let i = 1; i < cols[d].length; i++) {
-          if (!cols[d][i] || firstColors.has(cols[d][i].color)) continue;
-          const tmp = cols[c][0]; cols[c][0] = cols[d][i]; cols[d][i] = tmp;
-          swapped = true;
-          break;
-        }
+  // Majority colour on the outermost peel — the shell the player must open first.
+  let majority = null, majorityN = -1;
+  for (const [c, n] of Object.entries(layers[0] || {})) {
+    if (n > majorityN) { majorityN = n; majority = c; }
+  }
+
+  const legalTopCols = () => {
+    const out = [];
+    for (let c = 0; c < nCols; c++) if (cols[c][0] && firstColors.has(cols[c][0].color)) out.push(c);
+    return out;
+  };
+  const buryTop = (c) => {
+    for (let d = 0; d < nCols; d++) {
+      for (let i = 1; i < cols[d].length; i++) {
+        if (!cols[d][i] || firstColors.has(cols[d][i].color)) continue;
+        const tmp = cols[c][0]; cols[c][0] = cols[d][i]; cols[d][i] = tmp;
+        return true;
       }
     }
-  }
+    return false;
+  };
+  const promoteColor = (color, colIndex) => {
+    for (let d = 0; d < nCols; d++) {
+      for (let i = 0; i < cols[d].length; i++) {
+        if (cols[d][i].color !== color) continue;
+        if (d === colIndex && i === 0) return;
+        const tmp = cols[colIndex][0];
+        cols[colIndex][0] = cols[d][i];
+        cols[d][i] = tmp;
+        return;
+      }
+    }
+  };
+  // L8–30 keep a single legal opening (naive play still fills the rack).
+  // L31+ pictures have a multicolour rim, so two different rim colours must
+  // be reachable on top or the shell cannot be opened; every rim colour also
+  // sits in the top 3 of some column so the next peel is not buried at depth 8.
+  const ensureRimAccess = () => {
+    if (levelNo < 8) return;
+    const want = levelNo >= 31 ? 2 : 1;
+    let legal = legalTopCols();
+    if (majority && !legal.some((c) => cols[c][0].color === majority)) {
+      promoteColor(majority, legal[0] ?? 0);
+      legal = legalTopCols();
+    }
+    if (want >= 2) {
+      const have = new Set(legal.map((c) => cols[c][0].color));
+      const second = Object.keys(layers[0] || {})
+        .filter((c) => c !== majority)
+        .sort((a, b) => (layers[0][b] || 0) - (layers[0][a] || 0))[0];
+      if (second && !have.has(second)) {
+        const dest = [...Array(nCols).keys()].find((c) => !legal.includes(c)) ?? legal[1] ?? 0;
+        promoteColor(second, dest);
+      }
+    }
+    legal = legalTopCols();
+    const scored = legal.slice().sort((a, b) => {
+      const ac = cols[a][0].color, bc = cols[b][0].color;
+      if (ac === majority && bc !== majority) return -1;
+      if (bc === majority && ac !== majority) return 1;
+      return 0;
+    });
+    const keep = new Set();
+    const seen = new Set();
+    for (const c of scored) {
+      if (keep.size >= want) break;
+      const colr = cols[c][0].color;
+      if (seen.has(colr) && keep.size + 1 < want) {
+        // Prefer a different rim colour for the second opening when we can.
+        const laterDiverse = scored.some((x, i) => i > scored.indexOf(c) && !seen.has(cols[x][0].color));
+        if (laterDiverse) continue;
+      }
+      keep.add(c);
+      seen.add(colr);
+    }
+    for (const c of legal) if (!keep.has(c)) buryTop(c);
+
+    for (const color of firstColors) {
+      if (cols.some((col) => col.slice(0, 3).some((b) => b && b.color === color))) continue;
+      let found = null;
+      outer: for (let d = 0; d < nCols; d++) {
+        for (let i = 3; i < cols[d].length; i++) {
+          if (cols[d][i].color === color) { found = [d, i]; break outer; }
+        }
+      }
+      if (!found) continue;
+      const destC = (keep.size ? [...keep][0] : found[0]);
+      const destI = Math.min(2, Math.max(1, cols[destC].length - 1));
+      const tmp = cols[destC][destI];
+      cols[destC][destI] = cols[found[0]][found[1]];
+      cols[found[0]][found[1]] = tmp;
+    }
+  };
+  ensureRimAccess();
 
   // From L8, a single useful send should not peel the whole shell in one lap,
   // or a greedy player would expose buried colours before leftovers park.
+  const giveExtra = (color, n, avoid) => {
+    if (n <= 0) return;
+    const hit = cols.flat().find((b) => b !== avoid && b.color === color && !b.linkId);
+    if (hit) { hit.count += n; return; }
+    const dest = cols.reduce((best, c, i) => (c.length < cols[best].length ? i : best), 0);
+    cols[dest].push(makeBob(color, n));
+  };
+
   if (levelNo >= 8) {
     const cap = levelNo < 15 ? 3 : levelNo < 22 ? 5 : 6;
     for (const col of cols) {
@@ -294,9 +373,7 @@ export function packColumns(parsed, levelIndex, rng) {
       if (top.count <= cap) continue;
       const extra = top.count - cap;
       top.count = cap;
-      const buried = col.find((b, i) => i > 0 && b.color === top.color && !b.linkId);
-      if (buried) buried.count += extra;
-      else if (col.length < maxDepth) col.splice(Math.min(2, col.length), 0, makeBob(top.color, extra));
+      giveExtra(top.color, extra, top);
     }
   }
 
@@ -312,8 +389,7 @@ export function packColumns(parsed, levelIndex, rng) {
     if (keepCol >= 0 && cols[keepCol][1] && firstColors.has(cols[keepCol][1].color) && cols[keepCol][1].count > cap2) {
       const extra = cols[keepCol][1].count - cap2;
       cols[keepCol][1].count = cap2;
-      const later = cols[keepCol].find((b, i) => i > 1 && b.color === cols[keepCol][1].color && !b.linkId);
-      if (later) later.count += extra;
+      giveExtra(cols[keepCol][1].color, extra, cols[keepCol][1]);
     }
     for (let c = 0; c < nCols; c++) {
       if (c === keepCol) continue;
@@ -331,12 +407,33 @@ export function packColumns(parsed, levelIndex, rng) {
     }
   }
 
+  // Split oversized bobbins before linking so a linked send cannot dump 40+ leftovers.
+  const MAX_COUNT = 24;
+  const splitOversized = () => {
+    const pieces = [];
+    for (const col of cols) {
+      for (const b of col) {
+        while (b.count > MAX_COUNT) {
+          pieces.push({ color: b.color, count: MAX_COUNT, mystery: !!b.mystery, skipLink: !!b.linkId });
+          b.count -= MAX_COUNT;
+        }
+      }
+    }
+    for (const it of pieces) {
+      const dest = cols.reduce((best, c, i) => (c.length < cols[best].length ? i : best), 0);
+      const nb = makeBob(it.color, it.count);
+      if (it.mystery && cols[dest].length > 0) { nb.mystery = true; nb.revealed = false; }
+      cols[dest].push(nb);
+    }
+  };
+  splitOversized();
+
   // Linked pairs from level 8: join two adjacent column tops (or same-depth neighbours).
   if (levelNo >= LINKED_FROM && nCols >= 2) {
     const pairs = levelNo >= 22 ? 2 : 1;
     const used = new Set();
     let made = 0;
-    for (let attempt = 0; attempt < 12 && made < pairs; attempt++) {
+    for (let attempt = 0; attempt < 16 && made < pairs; attempt++) {
       const c = Math.floor(rng() * (nCols - 1));
       if (used.has(c) || used.has(c + 1)) continue;
       const depth = made === 0 ? 0 : (difficulty >= 3 && rng() < 0.4 ? 1 : 0);
@@ -344,6 +441,13 @@ export function packColumns(parsed, levelIndex, rng) {
       const b = cols[c + 1][depth];
       if (!a || !b) continue;
       if (a.linkId || b.linkId) continue;
+      if (a.count > MAX_COUNT || b.count > MAX_COUNT) continue;
+      // Don't chain a legal first-layer top to a large non-rim partner —
+      // that parks a leftover bigger than the opening it creates.
+      const aLegal = firstColors.has(a.color);
+      const bLegal = firstColors.has(b.color);
+      if (depth === 0 && aLegal !== bLegal && (a.count > 12 || b.count > 12)) continue;
+      if (levelNo >= 31 && depth === 0 && (aLegal || bLegal)) continue;
       const id = "L" + nextId();
       a.linkId = id;
       b.linkId = id;
@@ -356,19 +460,60 @@ export function packColumns(parsed, levelIndex, rng) {
   // Mystery bobbins from level 15: hide some buried (not currently top) bobbins.
   if (levelNo >= MYSTERY_FROM) {
     const want = levelNo >= 24 ? 3 : levelNo >= 18 ? 2 : 1;
+    const tryMark = (c, i) => {
+      const b = cols[c][i];
+      if (!b || b.mystery) return false;
+      if (i <= 2 && firstColors.has(b.color)) return false;
+      b.mystery = true;
+      b.revealed = false;
+      return true;
+    };
     let marked = 0;
+    // Prefer slots directly under a top so the next send reveals the mystery.
     for (let c = 0; c < nCols && marked < want; c++) {
-      for (let i = 1; i < cols[c].length && marked < want; i++) {
-        const b = cols[c][i];
-        if (b.mystery) continue;
-        if (rng() < 0.55 || marked === 0) {
-          b.mystery = true;
-          b.revealed = false;
-          marked++;
+      if (tryMark(c, 1)) marked++;
+    }
+    for (let c = 0; c < nCols && marked < want; c++) {
+      for (let i = 2; i < cols[c].length && marked < want; i++) {
+        if (tryMark(c, i)) marked++;
+      }
+    }
+    if (!cols.some((col) => col[1] && col[1].mystery)) {
+      for (let c = 0; c < nCols; c++) {
+        if (tryMark(c, 1)) break;
+      }
+    }
+    if (!cols.some((col) => col[1] && col[1].mystery)) {
+      outerMys: for (let c = 0; c < nCols; c++) {
+        for (let i = 2; i < cols[c].length; i++) {
+          if (!cols[c][i] || firstColors.has(cols[c][i].color)) continue;
+          const tmp = cols[c][1];
+          if (!tmp) break;
+          cols[c][1] = cols[c][i];
+          cols[c][i] = tmp;
+          cols[c][1].mystery = true;
+          cols[c][1].revealed = false;
+          break outerMys;
         }
       }
     }
   }
+
+  // Split anything that grew past the cap during later tweaks (including linked).
+  splitOversized();
+  // Re-assert rim access after split/link/mystery shuffled the stacks.
+  ensureRimAccess();
+  if (levelNo >= 8) {
+    const cap = levelNo < 15 ? 3 : levelNo < 22 ? 5 : 6;
+    for (const col of cols) {
+      const top = col[0];
+      if (!top || !firstColors.has(top.color) || top.count <= cap) continue;
+      const extra = top.count - cap;
+      top.count = cap;
+      giveExtra(top.color, extra, top);
+    }
+  }
+  splitOversized();
 
   // Reveal any current tops (mystery only applies while buried).
   for (const col of cols) {
