@@ -88,7 +88,7 @@ export function pictureTarget(levelNo) {
     w: 28,
     h: 32,
     colors: Math.min(6, 4 + Math.floor((after - 1) / 25)), // 4, then 5 from L56, 6 from L81
-    minPixels: 896,
+    minPixels: 600,  // icon on the dark plate; 70–90% of 28×32 is the subject
     minDetail: 180 + after * 4,
   };
 }

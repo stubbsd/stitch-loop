@@ -711,7 +711,17 @@ button {
 .bobbin.gold   { --c: #FFC107; --c-light: #FFE08A; --c-dark: #C49200; --c-deep: #7A5A00; }
 .bobbin.violet { --c: #B44AFF; --c-light: #D49CFF; --c-dark: #7A20C4; --c-deep: #4A107A; }
 .bobbin.sky    { --c: #3DB8FF; --c-light: #8AD4FF; --c-dark: #1480C4; --c-deep: #0A4A7A; }
-.bobbin.rust   { --c: #8B3E10; --c-light: #C47838; --c-dark: #5A2808; --c-deep: #3A1808; }
+.bobbin.rust    { --c: #8B3E10; --c-light: #C47838; --c-dark: #5A2808; --c-deep: #3A1808; }
+.bobbin.ink     { --c: #2E2A38; --c-light: #5A5470; --c-dark: #16121F; --c-deep: #0A0810; }
+.bobbin.white   { --c: #FFFFFF; --c-light: #FFFFFF; --c-dark: #D0D0D4; --c-deep: #8A8A90; }
+.bobbin.ash     { --c: #8B90A0; --c-light: #C4C8D4; --c-dark: #555A68; --c-deep: #2A2C34; }
+.bobbin.navy    { --c: #3A5BD9; --c-light: #7A94FF; --c-dark: #1E3290; --c-deep: #101848; }
+.bobbin.teal    { --c: #10C4B4; --c-light: #7AEEE4; --c-dark: #0A7A70; --c-deep: #064A44; }
+.bobbin.orange  { --c: #FF7A18; --c-light: #FFB06A; --c-dark: #C45008; --c-deep: #7A3000; }
+.bobbin.crimson { --c: #E10F2E; --c-light: #FF6A7A; --c-dark: #9A0A1C; --c-deep: #5A0810; }
+.bobbin.pink    { --c: #FF5AD5; --c-light: #FFA8EC; --c-dark: #C02098; --c-deep: #6A1050; }
+.bobbin.forest  { --c: #1A8A3C; --c-light: #4ED06A; --c-dark: #0C5A24; --c-deep: #063A18; }
+.bobbin.lemon   { --c: #F5E030; --c-light: #FFF28A; --c-dark: #C4A80C; --c-deep: #7A6800; }
 
 #drag-ghost {
   position: fixed;

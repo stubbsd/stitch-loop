@@ -1,5 +1,5 @@
 /* Stitch Loop service worker — network-first for the shell, cache-first for fonts/icons. */
-const CACHE = "stitch-loop-v13";
+const CACHE = "stitch-loop-v14";
 const ASSETS = [
   "./",
   "./index.html",

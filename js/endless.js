@@ -39,7 +39,7 @@ function stamp(g, x, y, rows, pal) {
     }
   }
 }
-const LETTERS = ["R", "C", "M", "P", "G", "V", "S", "U"];
+const LETTERS = ["R","C","M","P","G","V","S","U","K","W","A","N","T","O","E","H","F","Y"];
 
 function localDetail(g) {
   return pictureMetricsFromGrid(g).detail;
@@ -166,1196 +166,1762 @@ function paintBackground(g, theme, rng, richness) {
 /* ---------------- original subject sprites (canonical letters) ---------------- */
 
 const SPRITES = [];
-
 function add(name, kind, themeHint, rows) {
-  SPRITES.push({ name, kind, themeHint, rows, w: rows[0].length, h: rows.length });
+  SPRITES.push({ name, kind, themeHint, rows });
 }
 
-// Food
-add("Watermelon", "food", "meadow", [
-  ".....MMMM.....",
-  "...MMRRRRMM...",
-  "..MRRCRRRRRM..",
-  ".MRRRRRURRRRM.",
-  ".MRRCURRRRRRM.",
-  ".MRRRRRRCRRRM.",
-  ".MRRRURRRRRRM.",
-  "..MRRRRRRRRM..",
-  "...MMRRRRMM...",
-  ".....MMMM.....",
-  "....MM.MM.....",
-]);
-add("Strawberry", "food", "meadow", [
-  "......M.......",
-  ".....MMM......",
-  "....MRRRM.....",
-  "...MRCRRRM....",
-  "..MRRRURRRM...",
-  "..MRCRRRRRM...",
-  "..MRRRRCRRM...",
-  "...MRRRRRM....",
-  "....MRRRM.....",
-  ".....MMM......",
-]);
-add("Pineapple", "food", "meadow", [
-  ".....M.M......",
-  "....MMMMM.....",
-  ".....MMM......",
-  "....GGGGGG....",
-  "...GUGGUGGG...",
-  "...GGGUGGUG...",
-  "...GUGGUGGG...",
-  "...GGGUGGUG...",
-  "....GGUGGG....",
-  ".....GGGG.....",
-]);
-add("Burger", "food", "table", [
-  "...PPPPPPP....",
-  "..PCCCPCCCP...",
-  "..UUUUUUUUU...",
-  "..RRMRRMRRR...",
-  "..GGGGGGGGG...",
-  "..UUUUUUUUU...",
-  "...PPPPPPP....",
-]);
-add("Donut", "food", "table", [
-  "....PPPPP.....",
-  "...PRRRRRP....",
-  "..PRCRRRRRP...",
-  "..PRRR..RRP...",
-  "..PRRR..CRP...",
-  "..PRRRRRRRP...",
-  "...PRRRRRP....",
-  "....PPPPP.....",
-]);
-add("Orange", "food", "table", [
-  "......M.......",
-  "....PPPPP.....",
-  "...PCPPPPP....",
-  "..PPPPUPPPP...",
-  "..PPPPPPPPP...",
-  "..PPPPPPCPP...",
-  "...PPPPPPP....",
-  "....PPPPP.....",
-]);
-add("Grapes", "food", "meadow", [
-  "......M.......",
-  ".....MMM......",
-  "....VV.VV.....",
-  "...VCVVVCV....",
-  "...VVVUVVV....",
-  "..VVCVVVCVV...",
-  "..VVVVUVVVV...",
-  "...VVVVVVV....",
-  "....VVVVV.....",
-]);
-add("Teapot", "object", "table", [
-  ".......C......",
-  "......CC......",
-  "....PPPPPP....",
-  "...PCCPPPPP...",
-  "UU.PPPPPPPP.P.",
-  "UU.PPPPUPPPPP.",
-  "...PPPPPPPP...",
-  "....PPPPPP....",
-  ".....UUUU.....",
+add("Watermelon", "food", "icon", [
+  "......FFFFFF......",
+  "....FFFEEEFFF.....",
+  "...FFEEEEEEEFF....",
+  "..FFEEEEEEEEEEF...",
+  ".FFEEEEKEEEEEEEF..",
+  ".FEEEEEEEEKEEEEF..",
+  "FFEEEEKEEEEEEEEFF.",
+  "FEEEWEEEEEEKEEEEF.",
+  "FFEEEEEEKEEEEEEEF.",
+  ".FEEEKEEEEEEEEEF..",
+  ".FFEEEEEEKEEEEF...",
+  "..FFFEEEEEEEFF....",
+  "....FFFFFFFF......",
 ]);
 
-// Animals
-add("Chick", "bird", "meadow", [
-  "......G.......",
-  "....GGGGG.....",
-  "...GCGGGGG....",
-  "...GGGU.GG....",
-  "....GGGGG.R...",
-  "...YYYYYYY....".replace(/Y/g, "G"),
-  "..GGGGGGGGG...",
-  "..GGGGUGGGG...",
-  "...GG...GG....",
-]);
-add("Pig", "animal", "meadow", [
-  "...............",
-  "..PP.......PP..",
-  "...PPPPPPPPP...",
-  "...PCPPPPPPP...",
-  "...PPPPU.PPP...",
-  "..PPPPPPPPPRR..",
-  "...PPPPPPPPP...",
-  "....PP...PP....",
-]);
-add("Frog", "animal", "meadow", [
-  "..C.C..........",
-  ".MMMMM.........",
-  "MMCMCM.........",
-  "MMMMUMM.MMM....",
-  ".MMMMMMMMMM....",
-  "..MMUUUUMMM....",
-  "..MM.....MM....",
-]);
-add("Dog", "animal", "meadow", [
-  "U..............",
-  "UU....PPPP.....",
-  ".U...PCPPPP....",
-  ".....PPPU.PP...",
-  ".....PPPPPPP...",
-  "....PPPPPPPPP..",
-  ".....PP...PP...",
-]);
-add("Bear", "animal", "meadow", [
-  ".UU.....UU.....",
-  ".UUUUUUUUU.....",
-  ".UCUUUUCUU.....",
-  ".UUUUU.UUU.....",
-  ".UUUPPPPUUU....",
-  ".UUUUUUUUUU....",
-  "..UUU...UUU....",
-  "...UU...UU.....",
-]);
-add("Bee", "insect", "meadow", [
-  "...CC...CC.....",
-  "..CCCC.CCCC....",
-  "....GGGGG......",
-  "...GUGUGUG.....",
-  "...GGGGGGG.....",
-  "...GUGUGUG.....",
-  "....GGGGG......",
-]);
-add("Ladybird", "insect", "meadow", [
-  "......U.......",
-  ".....UUU......",
-  "....URRRRU....",
-  "...URCURCRU...",
-  "...URRRRRRU...",
-  "...URCURCRU...",
-  "....URRRRU....",
-  ".....UUU......",
-]);
-add("Sheep", "animal", "meadow", [
-  "....CCCCCCC....",
-  "...CCCCCCCCC...",
-  "..CCCCCCCCCCC..",
-  "..CCCCU.UCCCC..",
-  "..CCCCCCCCCCC..",
-  "...CCCUUUCCCC..",
-  "....CC...CC.U..",
-  "....UU...UU....",
-]);
-add("Turtle", "sea", "coast", [
-  "...............",
-  "....MMGGGMM....",
-  "...MGUGGUGGM...",
-  "..MMGGUGGUGMU..",
-  "..MGUGGUGGGMU..",
-  "...MMGGGGGMM...",
-  "...M.......M...",
-]);
-add("Crab", "sea", "coast", [
-  "R.....R........",
-  ".R...R.........",
-  "RRRRRRRRR......",
-  "RRCRRCRRR......",
-  "RRRRRRRRR......",
-  "R.R...R.R......",
-]);
-add("Whale", "sea", "sea", [
-  "..........CC...",
-  ".........CCCC..",
-  "....SSSSSSS....",
-  "...SSCSSUSSS...",
-  "..SSSSSSSSSSU..",
-  "..SSSSSSSSSS...",
-  "...SSSUUUSSS...",
-  "....SSSSSSS....",
-]);
-add("Octopus", "sea", "sea", [
-  "....VVVVV......",
-  "...VCVVVVV.....",
-  "...VVV.VVV.....",
-  "....VVVVV......",
-  "..V.V.V.V.V....",
-  "..V.V.V.V.V....",
-  ".V...V.V..V....",
-]);
-add("Seahorse", "sea", "sea", [
-  ".....PP........",
-  "....PCPP.......",
-  "....PP.P.......",
-  ".....PPP.......",
-  "......PP.......",
-  ".....PPP.......",
-  "....PP.........",
-  ".....PP........",
-  "....P..........",
-]);
-add("Parrot", "bird", "meadow", [
-  "......G........",
-  ".....GGG.......",
-  "....GCGGG.RR...",
-  "....GGU.GG.....",
-  "...VVVVVVV.....",
-  "...VVUVVVV.....",
-  "....VVVVV......",
-  ".....G.G.......",
+add("Strawberry", "food", "icon", [
+  "......FFF.........",
+  ".....FFFFF........",
+  "....FFYFYFF.......",
+  "...FRRRRRRRF......",
+  "..FRYRYRYRYRF.....",
+  "..FRRYRYRYRRF.....",
+  ".FRYRYRYRYRYRF....",
+  ".FRRYRYRYRYRRF....",
+  ".FRYRYRYRYRYRF....",
+  "..FRRYRYRYRRF.....",
+  "..FRYRYRYRYRF.....",
+  "...FRRRRRRRF......",
+  "....FRRRRRF.......",
+  ".....FRRRF........",
+  "......FFF.........",
 ]);
 
-// Buildings
-add("Lighthouse", "landmark", "coast", [
-  "......RR.......",
-  ".....RRRR......",
-  "......CC.......",
-  ".....CCCC......",
-  ".....CWWC......".replace(/W/g, "G"),
-  ".....CCCC......",
-  "....RRRRRR.....",
-  "....RCCCCR.....",
-  "....RRRRRR.....",
-  "....RCCCCR.....",
-  "....RRRRRR.....",
-  "...UUUUUUUU....",
-]);
-add("Windmill", "landmark", "meadow", [
-  "C.....C........",
-  ".C.C.C.........",
-  "..CCC..C.......",
-  "...C.CC........",
-  "....PPP........",
-  "...PPPPP.......",
-  "...PCPCP.......",
-  "...PPPPP.......",
-  "...PPPPP.......",
-  "..UU...UU......",
-]);
-add("Barn", "building", "meadow", [
-  ".....RRRR......",
-  "....RRRRRR.....",
-  "...RRRRRRRR....",
-  "..RRRRRRRRRR...",
-  "..CCCCCCCCCC...",
-  "..CRRRRRRRRC...",
-  "..CRRUUUURRC...",
-  "..CRRUCCURRC...",
-  "..CRRRRRRRRC...",
-  "..UUUUUUUUUU...",
-]);
-add("Tent", "building", "night", [
-  "......R........",
-  ".....RRR.......",
-  "....RRRRR......",
-  "...RRRCRRR.....",
-  "..RRRRRRRRR....",
-  "..RRRUUURRR....",
-  "..RRRRRRRRR....",
-  "...UU...UU.....",
-]);
-add("Igloo", "building", "night", [
-  ".....CCCCC......",
-  "....CCVCCVCC....",
-  "...CC......CC...",
-  "...CC..UU..CC...",
-  "...CC.U..U.CC...",
-  "...CCVCCVCCCC...",
-  "....CCVCCVCC....",
-  ".....CCCCCC.....",
-]);
-add("Well", "building", "meadow", [
-  "....U.....U....",
-  "....UUUUUUU....",
-  ".....U.P.U.....",
-  ".....UUUUU.....",
-  "....SSSSSSS....",
-  "....SCCCCCS....",
-  "....SSSSSSS....",
-  "....UUUUUUU....",
+add("Pineapple", "food", "icon", [
+  "......FMF.........",
+  ".....FMMMF........",
+  "....FMFMFMF.......",
+  ".....FMMMF........",
+  "....YYYYYYYY......",
+  "...YYUYUYUYYY.....",
+  "...YUYYYYYUYY.....",
+  "...YYYYUYYYYY.....",
+  "...YYUYYYYUYY.....",
+  "...YYYYUYYYYY.....",
+  "...YYUYYYYUYY.....",
+  "....YYYYYYYY......",
+  ".....YYYYYY.......",
 ]);
 
-// Vehicles
-add("Train", "vehicle", "day", [
-  "U..............",
-  "UU....CCCCCC...",
-  "U.U...C.C.C.C..",
-  "RRRRRRCCCCCCRR.",
-  "RGGGRRRRRRRRGR.",
-  "RRRRRRRRRRRRRR.",
-  "U.UU.......UU.U",
-]);
-add("Bus", "vehicle", "day", [
-  "..GGGGGGGGGG...",
-  "..GCCCCCCCCG...",
-  "..GCGCGCGCCG...",
-  "..GGGGGGGGGG...",
-  "..GGUUUGGUUU...",
-  "..U.......U....",
-]);
-add("Car", "vehicle", "day", [
-  "....RRRRR......",
-  "...RRCCCCR.....",
-  "..RRRRRRRRRR...",
-  "..RRRRRRRRRR...",
-  "...U......U....",
-]);
-add("Plane", "vehicle", "day", [
-  ".........C.....",
-  "........CC.....",
-  "CC....CCCCCCC..",
-  "CCCCCCCCCCCCCC.",
-  "......CC.G.....",
-  ".....CCCC......",
-  ".......CC......",
-]);
-add("Helicopter", "vehicle", "day", [
-  "UUUUUUUUU......",
-  "....U..........",
-  "...PPPPP.U.....",
-  "...PCCCPP......",
-  "...PPPPPP......",
-  "....U..U.......",
-]);
-add("Submarine", "vehicle", "sea", [
-  "......U........",
-  "......U........",
-  ".....GGG.......",
-  "..GGGGCGGGGGG..",
-  ".GGGGGGGGGGGGU.",
-  ".GGGGGGGGGGGG..",
-  "..GGG....GGG...",
-]);
-add("Tractor", "vehicle", "meadow", [
-  ".....GG........",
-  "....GGGG.PPP...",
-  "....GCGGPPPP...",
-  "..UUUUUUUUU....",
-  "..U.U...U.U....",
-]);
-add("Bicycle", "vehicle", "day", [
-  "......RR.......",
-  ".....R.........",
-  "....RRRRR......",
-  "...U.....U.....",
-  "..U.U...U.U....",
-  "...U.....U.....",
+add("Banana", "food", "icon", [
+  "..........YYYYY...",
+  "........YYYWYYY...",
+  ".......YYYUUYYY...",
+  "......YYYYYYYY....",
+  ".....YYYYYYYY.....",
+  "....YYYYYYY.......",
+  "...YYYYYYY........",
+  "..YYYYYYY.........",
+  ".YYYYYYY..........",
+  ".YYYUYYY..........",
+  ".YYYYYY...........",
+  "..YYYYY...........",
+  "...YYY............",
 ]);
 
-// Plants & objects
-add("Cactus", "plant", "desert", [
-  ".....M.........",
-  "....MMM..M.....",
-  "....MMM.MMM....",
-  "..M.MMMMMM.....",
-  ".MMMMMMMMM.....",
-  "....MMMMM......",
-  "....MMMMM......",
-  "....UUUUU......",
-]);
-add("Sunflower", "plant", "meadow", [
-  ".....GGGGG.....",
-  "....GGRRRGG....",
-  "....GRRRRRG....",
-  "....GGRRRGG....",
-  ".....GGGGG.....",
-  "......MMM......",
-  "......MMM......",
-  "......MMM......",
-]);
-add("Palm", "plant", "coast", [
-  "..M.M.M.M......",
-  "...MMMMM.......",
-  "....M.M........",
-  ".....U.........",
-  ".....U.........",
-  ".....U.........",
-  ".....U.........",
-  "....UUU........",
-]);
-add("Potted Plant", "plant", "table", [
-  ".....MMM.......",
-  "....MMMMM......",
-  "...MM.M.MM.....",
-  ".....MMM.......",
-  ".....PPP.......",
-  "....PPPPP......",
-  "....PPPPP......",
-  ".....PPP.......",
-]);
-add("Umbrella", "object", "coast", [
-  ".....RRRRR.....",
-  "....RRRCRRR....",
-  "...RRRRRRRRR...",
-  "........U......",
-  "........U......",
-  "........U......",
-  ".......UU......",
-]);
-add("Kite", "toy", "day", [
-  ".....R.........",
-  "....RVR........",
-  "...RVRVR.......",
-  "....RVR........",
-  ".....R.G.......",
-  "........G......",
-  ".........G.....",
-]);
-add("Lantern", "object", "night", [
-  "......UU.......",
-  ".....UGGU......",
-  "....UGCCGU.....",
-  "....UGGGGU.....",
-  "...UUGCCGUU....",
-  "....UGGGGU.....",
-  "....UGCCGU.....",
-  ".....UGGU......",
-  "....RUUUUR.....",
-  "......MM.......",
-]);
-add("Gift", "object", "table", [
-  "....R...R......",
-  ".....RRR.......",
-  "...GGGRGGG.....",
-  "...GGRRRGG.....",
-  "...GGGRGGG.....",
-  "...GGGGGGG.....",
-]);
-add("Clock", "object", "table", [
-  "....CCCCC......",
-  "...CCUUUCC.....",
-  "..CCU.C.UCC....",
-  "..CCU.C..CC....",
-  "..CCU...UCC....",
-  "...CCUUUCC.....",
-  "....CCCCC......",
-]);
-add("Trophy", "object", "table", [
-  "....C.C.C......",
-  "....GGGGG......",
-  "...GGCCCGG.....",
-  "....GGGGG......",
-  ".....UUU.......",
-  "......U........",
-  ".....UUU.......",
-]);
-add("Camera", "object", "day", [
-  ".....CCC.......",
-  "...UUUUUUU.....",
-  "...UCCGCUUU....",
-  "...UCCGCCUU....",
-  "...UUUUUUU.....",
-]);
-add("Backpack", "object", "day", [
-  "....U...U......",
-  "....VVVVV......",
-  "...VCCVVVV.....",
-  "...VVVUVVV.....",
-  "...VVVVVVV.....",
-  "...VV...VV.....",
+add("Burger", "food", "icon", [
+  "....PPPPPPPP......",
+  "...PPWWWWWWPP.....",
+  "..PPWWWWWWWWPP....",
+  "..UUUUUUUUUUUU....",
+  "..FRRMMMMMMRRF....",
+  "..FRRRRRRRRRRF....",
+  "..YYYYYYYYYYYY....",
+  "..PPWWWWWWWWPP....",
+  "...PPWWWWWWPP.....",
+  "....PPPPPPPP......",
 ]);
 
-// Food
-add("Cake", "food", "table", [
-  "....CCCCCC.....",
-  "...CRRRRRRC....",
-  "...CCCCCCCC....",
-  "...CPPPPPPC....",
-  "...CCCCCCCC....",
-  "....UUUUUU.....",
-]);
-add("Pizza", "food", "table", [
-  "......G........",
-  "....GGGGG......",
-  "...GGRRRGG.....",
-  "..GGRPRPRGG....",
-  "..GRRRRRRRG....",
-  "...GGGGGGG.....",
-]);
-add("Ice Cream", "food", "table", [
-  ".....CCC.......",
-  "....CCCCC......",
-  "...CCVCCVC.....",
-  "....CCCCC......",
-  ".....PPP.......",
-  ".....PUP.......",
-  "......P........",
-]);
-add("Sushi", "food", "table", [
-  "...............",
-  "...MMMMMMMM....",
-  "...MCRRCRRM....",
-  "...MCCRCRCM....",
-  "...MMMMMMMM....",
-  "....PP..PP.....",
-]);
-add("Pear", "food", "meadow", [
-  "......U........",
-  ".....MMM.......",
-  "....MCMMM......",
-  "....MMMMMM.....",
-  "....MMUMMM.....",
-  ".....MMMM......",
-]);
-add("Cheese", "food", "table", [
-  "....GGGGG......",
-  "...GGCGCGG.....",
-  "...GGGGCGGG....",
-  "...GCGGGGGG....",
-  "....GGUGGG.....",
-  ".....GGGG......",
+add("Donut", "food", "icon", [
+  "....HHHHHHHH......",
+  "...HHCCHHCCHH.....",
+  "..HHCCWWWWCCHH....",
+  ".HHCCW....WCCCH...",
+  ".HHCW......WCCH...",
+  ".HHCW......WCCH...",
+  ".HHCCW....WCCCH...",
+  "..HHCCWWWWCCHH....",
+  "...HHCCHHCCHH.....",
+  "....HHHHHHHH......",
 ]);
 
-// Drink
-add("Mug", "drink", "table", [
-  "....CCCCC.CC...",
-  "....C...C.C....",
-  "....CUUUC.C....",
-  "....CUUUC.C....",
-  "....CCCCCCC....",
-  ".....UUUUU.....",
-]);
-add("Juice", "drink", "table", [
-  "......C........",
-  ".....CCC.......",
-  ".....GGG.......",
-  "....GCGCG......",
-  "....GGGGG......",
-  "....GGUGG......",
-  ".....CCC.......",
-]);
-add("Soda", "drink", "table", [
-  ".....CCC.......",
-  ".....RRR.......",
-  "....RCCCR......",
-  "....RRRRR......",
-  "....RUUUR......",
-  "....RRRRR......",
-  ".....CCC.......",
-]);
-add("Wine", "drink", "table", [
-  ".....CCC.......",
-  ".....V.V.......",
-  ".....VVV.......",
-  ".....VUV.......",
-  "......V........",
-  "......U........",
-  ".....UUU.......",
-]);
-add("Cocktail", "drink", "table", [
-  "....R...G......",
-  ".....PPP.......",
-  ".....PCP.......",
-  "......P........",
-  "......U........",
-  ".....UUU.......",
-]);
-add("Milkshake", "drink", "table", [
-  "......R........",
-  ".....CCC.......",
-  "....CCPCC......",
-  "....CCCCC......",
-  "....PPPPP......",
-  "....PUPUP......",
-  ".....PPP.......",
+add("Orange", "food", "icon", [
+  "......FFF.........",
+  "....OOOOOOOO......",
+  "...OOWOOOOOOO.....",
+  "..OOWOOOOOOOOO....",
+  "..OWOOOOUOOOOO....",
+  ".OOWOOOOUOOOOOO...",
+  ".OOOOOOOUOOOOOO...",
+  ".OOOOOOOUOOOOO....",
+  "..OOOOOOUUOOO.....",
+  "...OOOOOOOOO......",
+  "....OOOOOOO.......",
 ]);
 
-// Land animals
-add("Cat", "animal", "table", [
-  "....U...U......",
-  "....UUUUU......",
-  "....UCUCU......",
-  "....UURUU......",
-  "....UUUUU......",
-  ".....U.U.......",
-]);
-add("Fox", "animal", "meadow", [
-  "....P...P......",
-  "....PPPPP......",
-  "....PCPCP......",
-  "....PPUPP......",
-  "...PPPPPPP.....",
-  "....P...P......",
-]);
-add("Rabbit", "animal", "meadow", [
-  "....C.C........",
-  "....CPC........",
-  "....CCCC.......",
-  "....C.C.C......",
-  "....CCCCC......",
-  ".....C.C.......",
-]);
-add("Elephant", "animal", "meadow", [
-  "......VVV......",
-  "....VVVCVV.....",
-  "....VVVVVVU....",
-  "....UVVVVV.....",
-  "....U.U.U......",
-]);
-add("Mouse", "animal", "table", [
-  ".........C.....",
-  "....CCCC.C.....",
-  "....CUCCC......",
-  "....CCCCC......",
-  ".....C.C.......",
+add("Grapes", "food", "icon", [
+  ".......FF.........",
+  "......FFF.........",
+  ".....FF...........",
+  "....VVVVV.........",
+  "...VVWVVVVV.......",
+  "..VVVVVVHVVV......",
+  "..VWVVVVVVVV......",
+  ".VVVVVHVVWVVV.....",
+  ".VVWVVVVVVVVV.....",
+  "..VVVVVVHVVV......",
+  "...VVWVVVVV.......",
+  "....VVVVVV........",
 ]);
 
-// Birds
-add("Owl", "bird", "night", [
-  ".....UUU.......",
-  "....UCGCU......",
-  "....UCCCU......",
-  "....UUGUU......",
-  ".....UUU.......",
-  ".....U.U.......",
-]);
-add("Duck", "bird", "meadow", [
-  "......G........",
-  ".....GGG.......",
-  "....GGCGG......",
-  "...GGGGGGG.....",
-  "...G.....G.....",
-  "....GGGGG......",
-]);
-add("Swan", "bird", "coast", [
-  "......C........",
-  ".....CC........",
-  ".....C.C.......",
-  "....CCCCC......",
-  "...CCCCCCC.....",
-  "....CC.CC......",
-]);
-add("Flamingo", "bird", "coast", [
-  "......P........",
-  ".....PP........",
-  ".....PCP.......",
-  "....PPP........",
-  ".....P.........",
-  ".....PP........",
-  "....P..........",
+add("Cake", "food", "icon", [
+  ".....WWWWW........",
+  "....WWYWYWW.......",
+  "...WWHHHHHWW......",
+  "...WHHHHHHHW......",
+  "..PPPPPPPPPPP.....",
+  "..PWWWWWWWWWP.....",
+  "..PPPPPPPPPPP.....",
+  "..PWWWWWWWWWP.....",
+  "..PPPPPPPPPPP.....",
+  "...UUUUUUUUU......",
 ]);
 
-// Insects
-add("Butterfly", "insect", "meadow", [
-  "...............",
-  "...VV.G.RR.....",
-  "..VVVCGCRRR....",
-  "...VV.G.RR.....",
-  "...............",
-]);
-add("Dragonfly", "insect", "meadow", [
-  "...............",
-  "..CC.SS.CC.....",
-  "...C.UU.C......",
-  "..CC.SS.CC.....",
-  "...............",
-]);
-add("Snail", "insect", "meadow", [
-  ".....PPP.......",
-  "....PUPUP......",
-  "....PPPPP......",
-  "...MMMMMMM.....",
-  "..........M....",
+add("Pizza", "food", "icon", [
+  "......YYYYY.......",
+  "....YYYRRRYYY.....",
+  "...YYRRFRRRYYY....",
+  "..YYRFRRRRFRYY....",
+  ".YYRRRRFRRRRRYY...",
+  ".YRRFRRRRRFRRRY...",
+  "YYRRRRRFRRRRRYY...",
+  "YRRFRRRRRRFRRYY...",
+  "YYRRRRFRRRRRYY....",
+  ".YYYYYYYYYYY......",
 ]);
 
-// Sea
-add("Fish", "sea", "sea", [
-  "...............",
-  "....GG.........",
-  "...GCGGGG......",
-  "...GGUGGGG.....",
-  "....GG..G......",
-]);
-add("Dolphin", "sea", "sea", [
-  "......S........",
-  ".....SSS.......",
-  "....SSCSSS.....",
-  "...SSSSSSS.....",
-  "....SS..S......",
-]);
-add("Starfish", "sea", "coast", [
-  "......P........",
-  ".....PPP.......",
-  "..PPPPCPPP.....",
-  "...PP.P.PP.....",
-  "...P.....P.....",
-]);
-add("Jellyfish", "sea", "sea", [
-  "....PPPPP......",
-  "...PPCPCPP.....",
-  "....PPPPP......",
-  "....P.P.P......",
-  "....P.P.P......",
+add("Ice Cream", "food", "icon", [
+  ".....WWWWW........",
+  "....WWHHHHWW......",
+  "...WWHHHHHHWW.....",
+  "...WHHHHHHHHW.....",
+  "..WWHHHHHHHWW.....",
+  "..HHMMMMMMMH......",
+  "...HMMMMMMH.......",
+  "....PPPPPP........",
+  "....PWWWWP........",
+  ".....PPPP.........",
+  ".....PWWP.........",
+  "......PP..........",
+  "......PP..........",
 ]);
 
-// Vehicles
-add("Boat", "vehicle", "coast", [
-  "......C........",
-  "......C........",
-  ".....CCC.......",
-  "...UUUUUUU.....",
-  "....UUUUU......",
-]);
-add("Sailboat", "vehicle", "coast", [
-  "......U........",
-  ".....CUC.......",
-  "....CCUC.......",
-  "....CCCUC......",
-  "...RRRRRRR.....",
-  "....RRRRR......",
-]);
-add("Rocket", "vehicle", "night", [
-  "......C........",
-  ".....CCC.......",
-  ".....CSC.......",
-  ".....CCC.......",
-  "....UCCCCU.....",
-  "....U....U.....",
-  ".....R.R.......",
-]);
-add("Truck", "vehicle", "day", [
-  "..GGGG..CCC....",
-  "..G..G..CCC....",
-  "..GGGGGGGGG....",
-  "..GGUUGGUUG....",
-  "...U..U..U.....",
-]);
-add("Balloon", "vehicle", "day", [
-  ".....RRR.......",
-  "....RRCRR......",
-  "....RRRRR......",
-  ".....RRR.......",
-  "......U........",
-  ".....UUU.......",
+add("Pear", "food", "icon", [
+  "......UU..........",
+  "......FU..........",
+  ".....MMMM.........",
+  "....MMWMMM........",
+  "...MMWMMMMM.......",
+  "...MMMMMMMM.......",
+  "..MMWMMMMMMM......",
+  "..MMMMMMMMMM......",
+  "..MMMMFMMMMM......",
+  "...MMMMMMMM.......",
+  "....MMMMMM........",
+  ".....MMMM.........",
 ]);
 
-// Landmarks
-add("Tower", "landmark", "day", [
-  ".....CCC.......",
-  "....CCCCC......",
-  ".....CSC.......",
-  ".....CCC.......",
-  "....CSSSC......",
-  "....CCCCC......",
-  "....CCCCC......",
-  "....UUUUU......",
-]);
-add("Pyramid", "landmark", "desert", [
-  "......G........",
-  ".....GCG.......",
-  "....GCGCG......",
-  "...GCGCGCG.....",
-  "..GGGGGGGGG....",
-  "..UUUUUUUUU....",
-]);
-add("Castle", "landmark", "dusk", [
-  "..C.C.....C.C..",
-  "..CCC.....CCC..",
-  "..CCCCCCCCCCC..",
-  "..CCSCCCSCCSC..",
-  "..CCCCCCCCCCC..",
-  "..UUUUUUUUUUU..",
-]);
-add("Bridge", "landmark", "coast", [
-  "...............",
-  "..U.........U..",
-  "..UU..CCC..UU..",
-  "..UUUUCCCCCUU..",
-  "....UUUUUUU....",
+add("Cheese", "food", "icon", [
+  ".....YYYYYYY......",
+  "....YYYYYYYYY.....",
+  "...YYWWYYYYYYY....",
+  "...YYYYYY..YYY....",
+  "..YYYY..YYYYYYY...",
+  "..YYYYYYYYYY..Y...",
+  ".YYYYYYY..YYYYY...",
+  ".YYY..YYYYYYYYY...",
+  ".YYYYYYYYYYGYYY...",
+  "..YYYYYYYYYYYY....",
+  "...GGGGGGGGG......",
 ]);
 
-// Buildings
-add("Cottage", "building", "meadow", [
-  "......R........",
-  ".....RRR.......",
-  "....RRRRR......",
-  "...RRRRRRR.....",
-  "...CCCGCCCC....",
-  "...CCCGCCCC....",
-  "....UUUUUU.....",
-]);
-add("House", "building", "day", [
-  ".....RRRR......",
-  "....RRRRRR.....",
-  "...RRRRRRRR....",
-  "...CCCCCCCC....",
-  "...CCSCCGCC....",
-  "...CCCCCCCC....",
-  "....UUUUUU.....",
+add("Fire Engine", "vehicle", "icon", [
+  "....YYYYYYY.......",
+  "....Y.....Y.......",
+  "....YYYYYYY.......",
+  "...EEEEEEEEEE.....",
+  "..EWWEEEEEWWEE....",
+  "..EWKEEEEWKEEE....",
+  "..EEEEEEEEEEEE....",
+  ".EEEEYYYYYYEEEE...",
+  "EEEEEEEEEEEEEEEE..",
+  "EEEWWEEWWEEWWEEE..",
+  "EEEEEEEEEEEEEEEE..",
+  ".EEAAAAAAAAAAEE...",
+  "..AA........AA....",
+  "..AA........AA....",
 ]);
 
-// Music
-add("Guitar", "music", "table", [
-  "..........U....",
-  ".........U.....",
-  "....PPP.U......",
-  "...PUPPP.......",
-  "...PPPPP.......",
-  "....PPP........",
-]);
-add("Piano", "music", "table", [
-  "...............",
-  "...UUUUUUU.....",
-  "...UCUCACU.....".replace("A","C"),
-  "...UUUUUUU.....",
-  "...U.....U.....",
-  "...UUUUUUU.....",
-]);
-add("Drum", "music", "table", [
-  "....CCCCC......",
-  "...CCUUUCC.....",
-  "...CCCCCCC.....",
-  "...UU...UU.....",
-  "....U...U......",
-]);
-add("Trumpet", "music", "table", [
-  "...............",
-  "..GGGGGGG......",
-  "..G.G.G.GGGG...",
-  "..GGGGGGG......",
-  "...............",
-]);
-add("Violin", "music", "table", [
-  "..........C....",
-  ".........C.....",
-  ".....PP.C......",
-  "....PUPP.......",
-  "....PPPP.......",
-  ".....PP........",
+add("Train", "vehicle", "icon", [
+  "......KK..........",
+  "......KK..........",
+  "....NNNNNN........",
+  "...NNWWWNNN.......",
+  "...NWWKWNNN.......",
+  ".NNNNNNNNNNNNNN...",
+  "NNNNNYYYYNNNNNNN..",
+  "NWWWNNWWWNWWWNNN..",
+  "NNNNNNNNNNNNNNNN..",
+  ".NNKKKKNNKKKKNN...",
+  "..KK..KKKK..KK....",
 ]);
 
-// Sport
-add("Football", "sport", "meadow", [
-  ".....CCC.......",
-  "....CUCUC......",
-  "...CCUUUCC.....",
-  "....CUCUC......",
-  ".....CCC.......",
-]);
-add("Tennis", "sport", "meadow", [
-  ".....MMM.......",
-  "....MCMCM......",
-  "....MMMMM......",
-  "......U........",
-  "......U........",
-  ".....UUU.......",
-]);
-add("Basketball", "sport", "day", [
-  ".....PPP.......",
-  "....PUPUP......",
-  "...PPUUUPP.....",
-  "....PUPUP......",
-  ".....PPP.......",
-]);
-add("Skateboard", "sport", "day", [
-  "...............",
-  "...RRRRRRRR....",
-  "...RCCCCCCR....",
-  "....U....U.....",
-  "...U.U..U.U....",
-]);
-add("Goal", "sport", "meadow", [
-  "..CCCCCCCCC....",
-  "..C.......C....",
-  "..C..CCC..C....",
-  "..C.......C....",
-  "..UUUUUUUUU....",
+add("Bus", "vehicle", "icon", [
+  "..YYYYYYYYYYYYY...",
+  ".YYYWWYWWYWWYYY...",
+  ".YYYWKYWKYWKYYY...",
+  ".YYYYYYYYYYYYYY...",
+  "YYYYYYYYYYYYYYYY..",
+  "YWWYYWWYYWWYYWWY..",
+  "YYYYYYYYYYYYYYYY..",
+  ".YYKKKKYYKKKKYY...",
+  "..KK..KKKK..KK....",
 ]);
 
-// Plants
-add("Rose", "plant", "meadow", [
-  ".....RRR.......",
-  "....RRCRR......",
-  ".....RRR.......",
-  "......M........",
-  "....M.M.M......",
-  "......M........",
-]);
-add("Tree", "plant", "meadow", [
-  ".....MMM.......",
-  "....MMMMM......",
-  "...MMCMMMM.....",
-  "....MMMMM......",
-  "......U........",
-  "......U........",
-  ".....UUU.......",
-]);
-add("Daisy", "plant", "meadow", [
-  "....C.C.C......",
-  ".....CGC.......",
-  "....C.C.C......",
-  "......M........",
-  "......M........",
-]);
-add("Pine", "plant", "night", [
-  "......M........",
-  ".....MMM.......",
-  "....MMMMM......",
-  "...MMMMMMM.....",
-  "......U........",
-  "......U........",
+add("Car", "vehicle", "icon", [
+  ".....EEEEEE.......",
+  "....EWWWWEEE......",
+  "...EWWKWEEEEE.....",
+  "..EEEEEEEEEEEE....",
+  ".EEEEEEEEEEEEEE...",
+  "EEEEWWEEEEEWWEEE..",
+  "EEEEEEEEEEEEEEEE..",
+  ".EEKKKKKEKKKKKE...",
+  "..KK...KKK...KK...",
 ]);
 
-// Weather
-add("Rainbow", "weather", "day", [
-  "..RRRRRRRRR....",
-  "..RGGGGGGGR....",
-  "..RGVVVVVGR....",
-  "..RGV...VGR....",
-  "...........  ..".replace("  ",".."),
-]);
-add("Sun", "weather", "day", [
-  "......G........",
-  "..G.GGGGG.G....",
-  "....GGCGG......",
-  "....GGGGG......",
-  "..G.GGGGG.G....",
-  "......G........",
-]);
-add("Snowflake", "weather", "night", [
-  "......C........",
-  "....C.C.C......",
-  ".....CCC.......",
-  "...CCCCCCC.....",
-  ".....CCC.......",
-  "....C.C.C......",
-  "......C........",
-]);
-add("Lightning", "weather", "night", [
-  "......GG.......",
-  ".....GG........",
-  "....GGGGG......",
-  "......GG.......",
-  ".....GG........",
-  "....GG.........",
-]);
-add("Raincloud", "weather", "day", [
-  ".....CCC.......",
-  "....CCCCC......",
-  "...CCCCCCC.....",
-  "....S.S.S......",
-  "....S.S.S......",
+add("Plane", "vehicle", "icon", [
+  "........WW........",
+  ".......WWW........",
+  "........W.........",
+  "WWWWWWWWWWWWWWWW..",
+  ".WWWWWWWWWWWWW....",
+  "....SSSWWSSS......",
+  "......SWWS........",
+  "......SWWS........",
+  ".....SSWWSS.......",
+  "....SS..WW.SS.....",
+  "..........WW......",
 ]);
 
-// Space
-add("Planet", "space", "night", [
-  ".....SSS.......",
-  "....SCCSS......",
-  "...SSSSUSS.....",
-  "....SSSSS......",
-  ".....SSS.......",
-]);
-add("Moon", "space", "night", [
-  ".....CCC.......",
-  "....C..CC......",
-  "...C...UCC.....",
-  "....C..CC......",
-  ".....CCC.......",
-]);
-add("Satellite", "space", "night", [
-  "..CCC...CCC....",
-  "...C.....C.....",
-  "....UUUUU......",
-  "...C.UGU.C.....",
-  "..CCC...CCC....",
-]);
-add("UFO", "space", "night", [
-  ".....CCC.......",
-  "....CGCGC......",
-  "...UUUUUUU.....",
-  "....U.U.U......",
-  ".....M.M.......",
-]);
-add("Comet", "space", "night", [
-  "C..............",
-  ".CC...C........",
-  "..CCCCC........",
-  "...CCGCC.......",
-  "....CCC........",
+add("Helicopter", "vehicle", "icon", [
+  "WWWWWWWWWWWWWW....",
+  "......WW..........",
+  "......WW..........",
+  "....OOOOOOO.......",
+  "...OOWWWWOOO......",
+  "...OWWKWWOOO......",
+  "...OOOOOOOOO.WW...",
+  "....OOOOOOO..WW...",
+  ".....AAAAA........",
+  "....AA...AA.......",
 ]);
 
-// Tools
-add("Hammer", "tool", "table", [
-  "...UUUUU.......",
-  "...U...U.......",
-  ".....P.........",
-  ".....P.........",
-  ".....P.........",
-  ".....P.........",
-]);
-add("Key", "tool", "table", [
-  "...............",
-  "..GGG..........",
-  "..G.GGGGGG.....",
-  "..GGG..G.G.....",
-  "...............",
-]);
-add("Scissors", "tool", "table", [
-  "..SS.....SS....",
-  "...S.....S.....",
-  "....SSSSS......",
-  "...S.....S.....",
-  "..UU.....UU....",
-]);
-add("Wrench", "tool", "table", [
-  "..CC...........",
-  "..C.C..........",
-  "...CCCCCCCC....",
-  "..........C.C..",
-  "...........CC..",
-]);
-add("Paintbrush", "tool", "table", [
-  "......RRR......",
-  "......RUR......",
-  ".......U.......",
-  ".......C.......",
-  ".......C.......",
-  "......CCC......",
+add("Submarine", "vehicle", "icon", [
+  ".........TT.......",
+  "........TTTT......",
+  "........TWW.......",
+  "....TTTTTTTTTT....",
+  "...TTWWTTWWTTTT...",
+  "..TTWWKTWKWTTTTT..",
+  "..TTTTTTTTTTTTTT..",
+  "...TTTTTTTTTTTT...",
+  "....AAA....AAA....",
+  ".....A......A.....",
 ]);
 
-// Toys
-add("Teddy", "toy", "table", [
-  "...P.PPP.P.....",
-  "....PPPPP......",
-  "....PCPCP......",
-  "....PPUPP......",
-  "...PPPPPPP.....",
-  "....P...P......",
-]);
-add("Robot", "toy", "table", [
-  "....C...C......",
-  "....CCCCC......",
-  "....CGCGC......",
-  "...CCCCCCCC....",
-  "....CCUCC......",
-  "....C...C......",
-]);
-add("Dice", "toy", "table", [
-  "....CCCCC......",
-  "...CCUCUCC.....",
-  "...C.CCC.C.....",
-  "...CCUCUCC.....",
-  "....CCCCC......",
-]);
-add("Yoyo", "toy", "table", [
-  "......U........",
-  "......U........",
-  "....RRRRR......",
-  "...RRUCURR.....",
-  "....RRRRR......",
+add("Tractor", "vehicle", "icon", [
+  "......GGGG........",
+  ".....GWWGG........",
+  ".....GWKGGGGG.....",
+  "....GGGGGGGGG.....",
+  "...GGGGGGGGGGG....",
+  "..GGYYYYYYGGGG....",
+  ".GGGGGGGGGGKKKK...",
+  "KKKKKKGGGGKKKKK...",
+  "K....KGGGGK...K...",
+  "KKKKKK....KKKKK...",
 ]);
 
-// Clothes
-add("Hat", "clothes", "day", [
-  ".....RRR.......",
-  "....RRRRR......",
-  "....RUUUR......",
-  "...RRRRRRR.....",
-  "..RRRRRRRRR....",
-]);
-add("Boot", "clothes", "table", [
-  "....UU.........",
-  "....UU.........",
-  "....UU.........",
-  "....UUUUU......",
-  "....UUUCU......",
-  ".....UUU.......",
-]);
-add("Dress", "clothes", "table", [
-  ".....VV........",
-  ".....VV........",
-  "....VVVV.......",
-  "...VVCCVV......",
-  "..VVVVVVVV.....",
-  "..VVVVVVVV.....",
-]);
-add("Crown", "clothes", "dusk", [
-  "...............",
-  "..G.G.G.G......",
-  "..GGGGGGG......",
-  "..GGCGCGG......",
-  "..GGGGGGG......",
-]);
-add("Scarf", "clothes", "night", [
-  "...............",
-  "..RRRRRRR......",
-  "..RCR.RCR......",
-  "..RRR..RRR.....",
-  "........RR.....",
-  "........RR.....",
+add("Bicycle", "vehicle", "icon", [
+  ".........RR.......",
+  "........RRR.......",
+  ".......R..........",
+  "......RRRRRR......",
+  ".....R....R.......",
+  "....RR...RR.......",
+  "...R.R..R.R.......",
+  "AAA.....AAA.......",
+  "A.A.....A.A.......",
+  "A.A.....A.A.......",
+  "AAA.....AAA.......",
 ]);
 
-// Fantasy
-add("Dragon", "fantasy", "dusk", [
-  ".........R.....",
-  "...MM...RR.....",
-  "..MRRMRRRR.....",
-  "..MRCRRRRRR....",
-  "...MRRR..R.....",
-  "....M.M........",
-]);
-add("Unicorn", "fantasy", "meadow", [
-  "......G........",
-  ".....GCC.......",
-  "....CCCCC......",
-  "....C.C.C......",
-  "...CCCCCCC.....",
-  "....C...C......",
-]);
-add("Ghost", "fantasy", "night", [
-  ".....CCC.......",
-  "....CCCCC......",
-  "....CUCUC......",
-  "....CCCCC......",
-  "....CC.CC......",
-  "....C.C.C......",
-]);
-add("Mermaid", "fantasy", "sea", [
-  ".....PP........",
-  "....PPPP.......",
-  "....PCCP.......",
-  "....PPPP.......",
-  ".....MMM.......",
-  "....MMUMM......",
-]);
-add("Wizard", "fantasy", "night", [
-  "......V........",
-  ".....VVV.......",
-  "....VVVVV......",
-  ".....PCP.......",
-  "....PPPPP......",
-  "....P.P.P......",
+add("Rocket", "vehicle", "icon", [
+  ".......WW.........",
+  "......WWWW........",
+  ".....WWWWWW.......",
+  ".....WWRRWW.......",
+  "....WWWRRWWW......",
+  "....WWWWWWWW......",
+  "....WWAAAAWW......",
+  "....WAAAAAAW......",
+  "...EEWWWWWWEE.....",
+  "...EE......EE.....",
+  "....OO....OO......",
+  "....OO....OO......",
+  ".....Y....Y.......",
 ]);
 
-if (SPRITES.length < 60) {
-  throw new Error("endless library too small: " + SPRITES.length);
-}
+add("Sailboat", "vehicle", "icon", [
+  ".......WW.........",
+  "......WWW.........",
+  ".....WWWWW........",
+  "....WWWCWWW.......",
+  "...WWWCCCWWW......",
+  "..WWWCCCCCWWW.....",
+  ".WWWWCCCCCWWWW....",
+  "......KKK.........",
+  "...UUUUUUUUUUU....",
+  "..UUUUUUUUUUUUU...",
+  "...SSSSSSSSSSS....",
+]);
 
-const PROPS = {
-  flower: ["..R..", ".RGR.", "..M..", "..M.."],
-  tulip:  [".V.V.", ".VVV.", "..V..", "..M.."],
-  bush:   [".MMM.", "MMMMM", ".MMM."],
-  rock:   [".UU.", "UUUU"],
-  fish:   [".GG.", "GCGC", ".GG."],
-  star:   [".C.", "CCC", ".C."],
-  shell:  [".PP.", "PCPP", ".PP."],
-  mushroom: [".RRR.", "RRRRR", "..C..", "..C.."],
-  fence:  ["U.U.U", "UUUUU"],
-  buoy:   [".R.", "RRR", ".C."],
-};
+add("Balloon", "vehicle", "icon", [
+  ".....EEEEEE.......",
+  "....EEWWEEEE......",
+  "...EEWWEEEEEE.....",
+  "...EEEEEEEEEE.....",
+  "...EEEEEEEEEE.....",
+  "....EEEEEEEE......",
+  ".....EEEEEE.......",
+  "......EKK.........",
+  ".......KK.........",
+  ".......KK.........",
+  "......PPPP........",
+  "......PWWP........",
+  ".......PP.........",
+]);
 
-/* ---------------- composition ---------------- */
+add("Pig", "animal", "icon", [
+  "....HH....HH......",
+  "...HHHHHHHHHH.....",
+  "..HHWWHHHHWWHH....",
+  "..HHKWHHHHKWHH....",
+  ".HHHHHHHHHHHHH....",
+  ".HHHHHPPPPHHHH....",
+  ".HHHHHHHHHHHHH....",
+  "..HHHHHHHHHHH.....",
+  "..HH.HHHHHH.HH....",
+  "...H........H.....",
+]);
 
-function pickTheme(subject, index) {
-  const hint = subject.themeHint;
-  const named = THEMES.find((t) => t.id === hint);
-  if (named) return named;
-  return THEMES[Math.abs(index * 5 + subject.name.length) % THEMES.length];
-}
+add("Frog", "animal", "icon", [
+  "..WWFFF..FFFWW....",
+  ".WWFKFF..FFKFWW...",
+  "..FFFFFFFMF.......",
+  ".FFFMFFFFFFMF.....",
+  ".FFFFFFFFFFFFF....",
+  ".FFMMMMMMMMMFF....",
+  "..FFFFFFFFFFF.....",
+  "..FFF.....FFF.....",
+  ".FFMF.....FMFF....",
+  ".FFF.......FFF....",
+]);
 
-function bodyPal(index, rng) {
-  return BODY_SETS[Math.abs(index * 3 + Math.floor(rng() * 0.001) + subjectHash(index)) % BODY_SETS.length];
-}
+add("Dog", "animal", "icon", [
+  "UU...UU...........",
+  "UUU.UUU...........",
+  ".UUWUWU...........",
+  ".UUKUKUUUUUU......",
+  ".UUUUUUUUUUUU.....",
+  ".UUUUUUUUUUPU.....",
+  ".UUUUUUUUUUU......",
+  "..UU......UU......",
+  "..UU......UU......",
+  "..UU......UU......",
+]);
 
-function subjectHash(index) {
-  return ((index + 1) * 7 + (index * index * 3)) >>> 0;
-}
+add("Bear", "animal", "icon", [
+  "..UU....UU........",
+  ".UUUU..UUUU.......",
+  ".UWWUUUUWWUU......",
+  ".UWKUUUUWKUU......",
+  ".UUUUUUUUUUU......",
+  ".UUUUPPPUUUU......",
+  ".UUUUUUUUUUU......",
+  "..UUUUUUUUU.......",
+  "..UU.UUUU.UU......",
+  "...U......U.......",
+]);
 
-// Consecutive endless levels always change category. 19 kinds; 19 is prime
-// so a coprime step also works if the order is ever shuffled.
+add("Sheep", "animal", "icon", [
+  "....WWWWWWW.......",
+  "...WWWWWWWWW......",
+  "..WWWOWWWWWWW.....",
+  "..WWOKOWWWWWW.....",
+  ".WWWWWWWWWWWWW....",
+  ".WWWWWWWWWWWWW....",
+  "..WWWWWWWWWWW.....",
+  "..KK.WWWWW.KK.....",
+  "..KK.......KK.....",
+]);
+
+add("Cat", "animal", "icon", [
+  "AA....AA..........",
+  "AAA..AAA..........",
+  "AWWAAWWA..........",
+  "AWKAAWKA.AA.......",
+  "AAAAAAAAAAA.......",
+  "AAAAAPAAAAA.......",
+  "AAAAAAAAAAA.......",
+  ".AAA...AAAAA......",
+  ".AA.....A..A......",
+  ".AA.....A.........",
+]);
+
+add("Fox", "animal", "icon", [
+  "OO....OO..........",
+  "OOOOOOOO..........",
+  "OWWOOWWO..........",
+  "OWKOOWKO.OO.......",
+  "OOOOOOOOOOO.......",
+  "OOOOWWWOOOO.......",
+  "OOOOOOOOOOO.......",
+  ".OOO...OOOOO......",
+  ".OO.....O..O......",
+  ".OO.....O.........",
+]);
+
+add("Rabbit", "animal", "icon", [
+  ".WW.WW............",
+  ".WW.WW............",
+  ".WHWHW............",
+  ".WWWWW.WW.........",
+  ".WKWKWWWWW........",
+  ".WWWWWWWWW........",
+  ".WWWHHWWWW........",
+  ".WWWWWWWWW........",
+  "..WW...WWW........",
+  "..WW...WW.........",
+  "..WW..............",
+]);
+
+add("Elephant", "animal", "icon", [
+  "......AAAA........",
+  ".....AWWWAAA......",
+  "....AWKWAAAAA.....",
+  "....AAAAAAAAAA....",
+  "...AAAAAAAAAAAA...",
+  "...AAAAAAAA.AAA...",
+  "....AAAAAAA..AA...",
+  "...AA.AAA.AA.AA...",
+  "...AA.AAA.AA.AA...",
+  "...AA.....AA......",
+]);
+
+add("Mouse", "animal", "icon", [
+  "A.................",
+  "AA...AA...........",
+  "AAA.AAAA..........",
+  "AWWAWWAAA.AA......",
+  "AWKAWKAAAAA.......",
+  "AAAAAAAAAAAA......",
+  "AAAAAHAAAAAA......",
+  ".AAAAAAAAAA.......",
+  "..AA....AA........",
+]);
+
+add("Lighthouse", "landmark", "icon", [
+  "......YYY.........",
+  ".....YYYYY........",
+  "....YYYWYYY.......",
+  ".....WWWWW........",
+  ".....WEWEW........",
+  ".....WWWWW........",
+  ".....WEEEW........",
+  ".....WWWWW........",
+  ".....WEEEW........",
+  ".....WWWWW........",
+  ".....WEEEW........",
+  "....WWWWWWW.......",
+  "...AAAAAAAAA......",
+  "...AAAAAAAAA......",
+]);
+
+add("Windmill", "landmark", "icon", [
+  "WW........WW......",
+  ".WW......WW.......",
+  "..WW....WW........",
+  "...WW..WW.........",
+  "....WWWW..........",
+  "...WWWWWW.........",
+  "..WW.UU.WW........",
+  ".WW.UWWU.WW.......",
+  "WW..UWWU..WW......",
+  "....UWWU..........",
+  "....UUUU..........",
+  "....UWWU..........",
+  "....UUUUU.........",
+  "...FFFFFF.........",
+]);
+
+add("Tower", "landmark", "icon", [
+  "....AAAAAAA.......",
+  "....AWWAWWA.......",
+  "....AAAAAAA.......",
+  ".....AAAAA........",
+  ".....AWWAA........",
+  ".....AAAAA........",
+  ".....AWWAA........",
+  ".....AAAAA........",
+  "....AAAAAAA.......",
+  "....AWWAWWA.......",
+  "....AAAAAAA.......",
+  "...AAAAAAAAA......",
+  "...FFFFFFFFF......",
+]);
+
+add("Pyramid", "landmark", "icon", [
+  ".......YY.........",
+  "......YYYY........",
+  ".....YYYWWW.......",
+  "....YYYYYWYY......",
+  "...YYYYYYYYYY.....",
+  "..YYYYYWYYYYYY....",
+  ".YYYYYYYYYYYYYY...",
+  "YYYYYWYYYYYYYYYY..",
+  "YYYYYYYYYYYYYYYY..",
+  "GGGGGGGGGGGGGGGG..",
+]);
+
+add("Castle", "landmark", "icon", [
+  "AA..AA..AA..AA....",
+  "AA..AA..AA..AA....",
+  "AAAAAAAAAAAAAA....",
+  "AAWWAAWWAAWWAA....",
+  "AAAAAAAAAAAAAA....",
+  "AAWWAAAAAAAAAA....",
+  "AAAAAAAAAAAAAA....",
+  "AAAAAAWWWWAAAA....",
+  "AAAAAAWUUWAAAA....",
+  "AAAAAAWUUWAAAA....",
+  "AAAAAAAAAAAAAAAA..",
+  "FFFFFFFFFFFFFFFF..",
+]);
+
+add("Bridge", "landmark", "icon", [
+  "AA............AA..",
+  "AAA..........AAA..",
+  "AWA..........AWA..",
+  "AAA..AAAAAA..AAA..",
+  "AAA.AA....AA.AAA..",
+  "AAAAA......AAAAA..",
+  "AAA..........AAA..",
+  "AAAAAAAAAAAAAAAA..",
+  "AAUUUUUUUUUUUUAA..",
+  "SSSSSSSSSSSSSSSS..",
+  "SSSSSSSSSSSSSSSS..",
+]);
+
+add("Guitar", "music", "icon", [
+  "...........UU.....",
+  "..........UUU.....",
+  ".........UU.......",
+  "........UU........",
+  ".......UU.........",
+  "......UU..........",
+  "....OOOOOO........",
+  "...OOWWWWOO.......",
+  "...OWWKKWWO.......",
+  "...OOWWWWOO.......",
+  "....OOOOOO........",
+  "...OOOOOOOO.......",
+  "..OOOOOOOOOO......",
+  "..OOOOOOOOOO......",
+]);
+
+add("Piano", "music", "icon", [
+  "KKKKKKKKKKKKKK....",
+  "KWWWWWWWWWWWWK....",
+  "KWKWKWKWKWKWWK....",
+  "KWWWWWWWWWWWWK....",
+  "KWKWKWKWKWKWWK....",
+  "KWWWWWWWWWWWWK....",
+  "KKKKKKKKKKKKKK....",
+  "KKKKKKKKKKKKKK....",
+  ".KAAAAAAAAAAK.....",
+  ".KKKKKKKKKKKK.....",
+  "..KK......KK......",
+  "..KK......KK......",
+]);
+
+add("Drum", "music", "icon", [
+  "....WWWWWWWW......",
+  "...WWOOOOOOWW.....",
+  "..WWOOOOOOOOWW....",
+  "..WOOOOOOOOOOW....",
+  "..WWWWWWWWWWWW....",
+  "..OOOOOOOOOOOO....",
+  "..OWWWWWWWWWWO....",
+  "..OOOOOOOOOOOO....",
+  "..OWWWWWWWWWWO....",
+  "..OOOOOOOOOOOO....",
+  "...UUUUUUUUUU.....",
+]);
+
+add("Trumpet", "music", "icon", [
+  "YY............YY..",
+  "YY...........YYY..",
+  "YYYYYYYYYYYYYYY...",
+  "YYYWWYYYYYYYYY....",
+  "YYYYYYYYYYYYYYY...",
+  "YYY..YYY.....YY...",
+  "YY....YY..........",
+  "......YY..........",
+  "......YY..........",
+]);
+
+add("Turtle", "sea", "icon", [
+  "......FFFF........",
+  ".......FF.........",
+  "....FFFFFFF.......",
+  "...FFUYUYUFFF.....",
+  "..FFUYUYUYUFFF....",
+  ".FFFYUYUYUYUFF....",
+  ".FFUYUYUYUYUFF....",
+  "..FFFFFFFFFFF.....",
+  ".FFMF.....FMFF....",
+  ".FFF.......FFF....",
+]);
+
+add("Crab", "sea", "icon", [
+  "EE...EE...EE......",
+  ".EE.EEEE.EE.......",
+  "..EEEEEEEE........",
+  ".EEWWEEWWEE.......",
+  ".EEWKEEKWEE.......",
+  ".EEEEEEEEEE.......",
+  "EEEEEEEEEEEE......",
+  "EE..EEEE..EE......",
+  "EE...EE...EE......",
+  "E.....E....E......",
+]);
+
+add("Whale", "sea", "icon", [
+  "...............NN.",
+  "..............NNN.",
+  "....NNNNNNNNNNNN..",
+  "...NNWWWNNNNNNN...",
+  "..NNWKWNNNNNNNN...",
+  ".NNNNNNNNNNNNNNN..",
+  ".NNNNNNWWWWNNNNN..",
+  "..NNNNNNNNNNNNN...",
+  "...NNNNN...NN.....",
+  "....NNNN..........",
+]);
+
+add("Octopus", "sea", "icon", [
+  ".....VVVVVV.......",
+  "....VVWWVVVV......",
+  "...VVWKWVVVVV.....",
+  "...VVVVVVVVVV.....",
+  "....VVVVVVVV......",
+  "...V..V..V..V.....",
+  "..VV..VV.VV..V....",
+  ".VV...V...V..VV...",
+  "VV....V...V...V...",
+  "V.....VV..V.......",
+]);
+
+add("Seahorse", "sea", "icon", [
+  "....OO............",
+  "...OOOO...........",
+  "...OWKO...........",
+  "....OOO..OO.......",
+  ".....OOOOO........",
+  "....OOOO..........",
+  "...OOOO...........",
+  "...OOOO...........",
+  "....OOOO..........",
+  ".....OOOO.........",
+  "....OO..OO........",
+  "...OO.............",
+]);
+
+add("Fish", "sea", "icon", [
+  "...........SS.....",
+  "..........SSS.....",
+  "....SSSSSSSS......",
+  "...SSWWSSSSS.SS...",
+  "..SSWKWSSSSSSS....",
+  "..SSSSSSSSSSSS....",
+  "...SSYYSSSSS.SS...",
+  "....SSSSSSSS......",
+  "..........SSS.....",
+]);
+
+add("Dolphin", "sea", "icon", [
+  ".........TT.......",
+  "........TTT.......",
+  "....TTTTTTTT......",
+  "...TTWWWTTTTT.....",
+  "..TTWKWTTTTTTT....",
+  ".TTTTTTTTTTTTTT...",
+  ".TTTTTTWWTTTTTT...",
+  "..TTTTTTTTTTTT....",
+  "...TTTT...TT......",
+  "..........TT......",
+]);
+
+add("Starfish", "sea", "icon", [
+  ".......PP.........",
+  "......PPP.........",
+  "......PPP.........",
+  "PPPPPPPPPPPPPP....",
+  ".PPPPPPPPPPPP.....",
+  "..PPPPWWPPPP......",
+  "...PPPWWPPP.......",
+  "...PPPPPPPP.......",
+  "..PPP....PPP......",
+  ".PPP......PPP.....",
+  "PP..........PP....",
+]);
+
+add("Jellyfish", "sea", "icon", [
+  ".....HHHHHH.......",
+  "....HHWWHHHH......",
+  "...HHHWWHHHHH.....",
+  "...HHHHHHHHHH.....",
+  "....HHHHHHHH......",
+  "....H.H.H.H.H.....",
+  "....H.H.H.H.H.....",
+  "...H..H.H.H..H....",
+  "...H..H..H...H....",
+  "..H...H..H...H....",
+  "..H......H........",
+]);
+
+add("Cactus", "plant", "icon", [
+  "....FF....FF......",
+  "...FMMF..FMMF.....",
+  "...FMMF..FMMF.....",
+  "...FMMFFFFMMF.....",
+  "....FFFFFFFF......",
+  "....FFMMFFFF......",
+  "....FMMMMMFF......",
+  "....FFMMFFFF......",
+  "....FFFFFFFF......",
+  ".....FFFFFF.......",
+  "......FUUU........",
+  ".....FUUUUU.......",
+  ".....UUUUUU.......",
+]);
+
+add("Sunflower", "plant", "icon", [
+  "....YYYYYYYY......",
+  "...YYYYYYYYYY.....",
+  "..YYYUUUUUUYYY....",
+  ".YYYUUWWWWUUYYY...",
+  ".YYUUWWWWWWUUYY...",
+  ".YYUUWWWWWWUUYY...",
+  ".YYYUUWWWWUUYYY...",
+  "..YYYUUUUUUYYY....",
+  "...YYYYYYYYYY.....",
+  "....YYYYYYYY......",
+  ".......FF.........",
+  ".......FF.........",
+  "......FFFF........",
+]);
+
+add("Palm", "plant", "icon", [
+  "...FF..FF..FF.....",
+  "..FFFFFFFFFFFF....",
+  ".FFFFFFFFFFFFFF...",
+  "...FFF.FF.FFF.....",
+  "......UUU.........",
+  "......UUU.........",
+  "......UUU.........",
+  "......UUU.........",
+  "......UUU.........",
+  ".....GGGGG........",
+  "....GGGGGGG.......",
+]);
+
+add("Potted Plant", "plant", "icon", [
+  "....F..F..F.......",
+  "...FFFFFFFF.......",
+  "...FFMFFMFF.......",
+  "....FFFFFF........",
+  ".....FFFF.........",
+  ".....FUUU.........",
+  "....FUUUUU........",
+  "....UUUUUU........",
+  "....UWWWWU........",
+  "....UUUUUU........",
+  ".....UUUU.........",
+]);
+
+add("Rose", "plant", "icon", [
+  ".....EEEE.........",
+  "....EEWEEE........",
+  "...EEEWEEEE.......",
+  "...EEEEEEEE.......",
+  "....EEEEEE........",
+  ".....EEEE.........",
+  "......FF..........",
+  ".....FFFF.........",
+  "....FF.FF.........",
+  "....F...F.........",
+  "....F...FF........",
+]);
+
+add("Tree", "plant", "icon", [
+  ".....FFFFFF.......",
+  "....FFFFFFFF......",
+  "...FFFFMFFFFF.....",
+  "...FFFMFFFFFF.....",
+  "..FFFFFFFFFFFF....",
+  "..FFFFFFMFFFFF....",
+  "...FFFFFFFFFF.....",
+  "....FFFFFFFF......",
+  "......UUUU........",
+  "......UUUU........",
+  "......UUUU........",
+  ".....GGGGGG.......",
+]);
+
+add("Daisy", "plant", "icon", [
+  "......WW..........",
+  "....WWWWWW........",
+  "...WWYYYYWW.......",
+  "..WWYYWWYYWW......",
+  "..WWYWWWWWYWW.....",
+  "...WWYYYYWW.......",
+  "....WWWWWW........",
+  "......WW..........",
+  "......FF..........",
+  "......FF..........",
+  ".....FFFF.........",
+]);
+
+add("Pine", "plant", "icon", [
+  ".......FF.........",
+  "......FFFF........",
+  ".....FFFFFF.......",
+  "....FFFFMFFF......",
+  "...FFFFFFFFFF.....",
+  "..FFFFFMFFFFFF....",
+  ".FFFFFFFFFFFFFF...",
+  "FFFFFFFFFFFFFFFF..",
+  "......UUUU........",
+  "......UUUU........",
+  ".....GGGGGG.......",
+]);
+
+add("Football", "sport", "icon", [
+  ".....WWWWWW.......",
+  "....WWWWWWWW......",
+  "...WWWKKKKWWW.....",
+  "..WWWKKWWKKWWW....",
+  "..WWKKWWWWKKWW....",
+  ".WWWKKWWWWKKWWW...",
+  ".WWWWKKWWKKWWWW...",
+  "..WWWWKKKKWWWW....",
+  "...WWWWWWWWWW.....",
+  "....WWWWWWWW......",
+  ".....WWWWWW.......",
+]);
+
+add("Tennis", "sport", "icon", [
+  ".....FFFFF........",
+  "....FFWWWFF.......",
+  "...FFWWWWWFF......",
+  "...FWWWWWWWF......",
+  "...FFWWWWWFF......",
+  "....FFWWWFF.......",
+  ".....FF.FF........",
+  "......F.F.........",
+  "......UUU.........",
+  "......UUU.........",
+  ".....UUUUU........",
+  "............YYY...",
+  "...........YYYY...",
+  "............YYY...",
+]);
+
+add("Basketball", "sport", "icon", [
+  ".....OOOOOO.......",
+  "....OOOOOOOO......",
+  "...OOKKKKKKOO.....",
+  "..OOKOOOOOOKOO....",
+  "..OKOOOOOOOOKO....",
+  ".OOKOOOOOOOOOKO...",
+  ".OOOKOOOOOOKOOO...",
+  "..OOOKKKKKKOOO....",
+  "...OOOOOOOOOO.....",
+  "....OOOOOOOO......",
+  ".....OOOOOO.......",
+]);
+
+add("Skateboard", "sport", "icon", [
+  "..................",
+  "..HHHHHHHHHHHH....",
+  ".HHWWWWWWWWWWHH...",
+  ".HHHHHHHHHHHHHH...",
+  "..HH........HH....",
+  "...KK......KK.....",
+  "..KWWK....KWWK....",
+  "...KK......KK.....",
+]);
+
+add("Chick", "bird", "icon", [
+  ".....YYYYY........",
+  "....YYYYYYY.......",
+  "...YYYWYYYYY......",
+  "...YYYKYYYYY......",
+  "...YYYYYYOO.......",
+  "....YYYYYYY.......",
+  "...YYYYYYYYY......",
+  "...YYYYYYYYY......",
+  "....YY...YY.......",
+  "....YY...YY.......",
+]);
+
+add("Parrot", "bird", "icon", [
+  "......EEEE........",
+  ".....EEWEEE.......",
+  "....EEWKEEEE......",
+  "....EEEEYEE.......",
+  "...EEEEEEEE.......",
+  "..FFEEEEEEEE......",
+  "..FFFEEEEEEE......",
+  "...FF.EEEEE.......",
+  "......EE.EE.......",
+  "......EE.EE.......",
+  "......EE..........",
+]);
+
+add("Owl", "bird", "icon", [
+  "...UU....UU.......",
+  "..UUUUUUUUUU......",
+  ".UUWWUUUUWWUU.....",
+  ".UWYKWUUWYKWU.....",
+  ".UUWWUUUUWWUU.....",
+  ".UUUUUPPUUUUU.....",
+  ".UUUUUUUUUUUU.....",
+  "..UUUUUUUUUU......",
+  "...UUUUUUUU.......",
+  "....UU..UU........",
+]);
+
+add("Duck", "bird", "icon", [
+  ".........YYY......",
+  "........YYYY......",
+  ".......YYYKYY.....",
+  "......YYYYOO......",
+  "....YYYYYYYY......",
+  "...YYYYYYYYYY.....",
+  "...YYYYYYYYYY.....",
+  "....YYYYYYYY......",
+  ".....YY..YY.......",
+  ".....YY..YY.......",
+]);
+
+add("Swan", "bird", "icon", [
+  "......WW..........",
+  ".....WWWW.........",
+  ".....WKWW.OO......",
+  "......WWW.........",
+  "......WWW.........",
+  ".....WWWWW........",
+  "....WWWWWWW.......",
+  "...WWWWWWWWW......",
+  "...WWWWWWWWW......",
+  "....WWWWWWW.......",
+  ".....WW.WW........",
+]);
+
+add("Flamingo", "bird", "icon", [
+  ".......HH.........",
+  "......HHHH........",
+  "......HKHH.OO.....",
+  ".......HHH........",
+  "......HHHHH.......",
+  ".....HHHHHHH......",
+  "....HHHHHHHH......",
+  "....HH...HH.......",
+  "....HH...HH.......",
+  "....HH............",
+  "....HH............",
+  "...HHH............",
+]);
+
+add("Hammer", "tool", "icon", [
+  ".AAAAAAAAAAAAA....",
+  ".AWWAAAAAAAAAA....",
+  ".AAAAAAAAAAAAA....",
+  "....AAAAAAA.......",
+  "......UUU.........",
+  "......UOU.........",
+  "......UUU.........",
+  "......UOU.........",
+  "......UUU.........",
+  "......UOU.........",
+  "......UUU.........",
+  "......UUU.........",
+]);
+
+add("Key", "tool", "icon", [
+  "....YYYYYY........",
+  "...YYWWYYYY.......",
+  "...YYWWYYYY.......",
+  "....YYYYYY........",
+  "......YY..........",
+  "......YY..........",
+  "......YYYY........",
+  "......YY..........",
+  "......YYYYY.......",
+  "......YY..........",
+]);
+
+add("Scissors", "tool", "icon", [
+  "AA..........AA....",
+  "AAA........AAA....",
+  "AWA........AWA....",
+  "AAA........AAA....",
+  ".AA........AA.....",
+  "..AA......AA......",
+  "...AAAAAAAA.......",
+  "......AA..........",
+  ".....AAAA.........",
+  "....AA..AA........",
+  "...AA....AA.......",
+]);
+
+add("Wrench", "tool", "icon", [
+  "...AA.............",
+  "..AAAA............",
+  "..A..AA...........",
+  "...AAAA...........",
+  "....AAA...........",
+  ".....AAA..........",
+  "......AAA.........",
+  ".......AAA........",
+  "........AAAA......",
+  ".........A..A.....",
+  "..........AAAA....",
+  "...........AA.....",
+]);
+
+add("Paintbrush", "tool", "icon", [
+  "..........YYYY....",
+  ".........YYYYY....",
+  "........YYYUYY....",
+  ".......YYYYYY.....",
+  "......UUUUU.......",
+  "......UWWU........",
+  ".....UUUU.........",
+  ".....UWWU.........",
+  "....UUUU..........",
+  "....UUU...........",
+  "...KKK............",
+  "..KKKK............",
+]);
+
+add("Mug", "drink", "icon", [
+  "WWWW........WWWW..",
+  "W..W........W.....",
+  "W..WWWWWWWWWW.....",
+  "W..WHHHHHHHHW.....",
+  "WWWWWHHHHHHHW.....",
+  "W..WHHHHHHHHW.....",
+  "W..WHHHHHHHHW.....",
+  "W..WWWWWWWWWW.....",
+  "WWWWWWWWWWWWW.....",
+  "....WWWWWWWW......",
+]);
+
+add("Juice", "drink", "icon", [
+  "...WWWWWW...",
+  "..W......W..",
+  "..WOOOOOOW..",
+  "..WOOOOOOW..",
+  "..WYYYYYOW..",
+  "..WYYYYYOW..",
+  "...WYYYYW...",
+  "...WYYYYW...",
+  "....WWWW....",
+  ".....WW.....",
+  ".....WW.....",
+  "....WWWW....",
+]);
+
+add("Soda", "drink", "icon", [
+  ".....EEEEEE.......",
+  "....EWWWWWE.......",
+  "....EWWWWWE.......",
+  "....EEEEEEEE......",
+  "....EWWWWWE.......",
+  "....EEEEEEEE......",
+  "....EWWWWWE.......",
+  "....EEEEEEEE......",
+  "....EWWWWWE.......",
+  "....EEEEEEEE......",
+  ".....EEEEEE.......",
+]);
+
+add("Wine", "drink", "icon", [
+  ".....WWWWWW.......",
+  ".....WVVVVW.......",
+  ".....WVVVVW.......",
+  "......WVVW........",
+  ".......WW.........",
+  ".......WW.........",
+  ".......WW.........",
+  "......WWWW........",
+  ".....WWWWWW.......",
+  "......WWWW........",
+]);
+
+add("Cocktail", "drink", "icon", [
+  "....YY............",
+  ".....Y...WW.......",
+  "....HHHHHHHW......",
+  "...HHHHHHHHW......",
+  "....WHHHHWW.......",
+  ".....WHHHW........",
+  "......WWW.........",
+  ".......W..........",
+  ".......W..........",
+  "......WWW.........",
+  ".....WWWWW........",
+]);
+
+add("Milkshake", "drink", "icon", [
+  ".....WWWWW........",
+  "....WWHHHWW.......",
+  "...WWHHHHHWW......",
+  "...WHHHHHHHW......",
+  "...WWHHHHHWW......",
+  "....WWWWWWW.......",
+  "....WPPPPPW.......",
+  "....WPPPPPW.......",
+  "....WPPPPPW.......",
+  "....WWWWWWW.......",
+  ".....WWWWW........",
+  "......WWW.........",
+]);
+
+add("Dragon", "fantasy", "icon", [
+  "..........FF......",
+  "....EE...FFF......",
+  "...EWE....F.......",
+  "...EKE.EEEE.......",
+  "....EEEEEEEE......",
+  ".....EEEEEEEF.....",
+  "....EEEEEEEEFF....",
+  "...EE.EEEE.EE.....",
+  "...EE......EE.....",
+  "..EE........E.....",
+]);
+
+add("Unicorn", "fantasy", "icon", [
+  "YY................",
+  ".YY...WW..........",
+  "..Y..WWWW.........",
+  "....WWKWWW........",
+  "....WWWWWWH.......",
+  "...WWWWWWWW.......",
+  "...WWWWWWWWWW.....",
+  "...WWWWWWWWWW.....",
+  "...WW.WWW.WW......",
+  "...WW.WWW.WW......",
+]);
+
+add("Ghost", "fantasy", "icon", [
+  ".....WWWWW........",
+  "....WWWWWWW.......",
+  "...WWKWWWKWW......",
+  "...WWWWWWWWW......",
+  "...WWWWWWWWW......",
+  "...WWWWWWWWW......",
+  "...WWW.WWW.W......",
+  "...WW...WW..W.....",
+  "...W.....W........",
+]);
+
+add("Mermaid", "fantasy", "icon", [
+  "......PPPP........",
+  ".....PPWWPP.......",
+  ".....PWKWPP.......",
+  ".....PPPPPP.......",
+  "....HHHHHHHH......",
+  "....HHHHHHHH......",
+  ".....MMMMMM.......",
+  "....MMMWMMM.......",
+  "...MMM...MMM......",
+  "..MMM.....MMM.....",
+  ".MMM.......MM.....",
+]);
+
+add("Wizard", "fantasy", "icon", [
+  ".......VV.........",
+  "......VVVV........",
+  ".....VVVVVV.......",
+  "....VVVVVVVV......",
+  ".....PPPPPP.......",
+  "....PWWWWPP.......",
+  "....PWKWKPP.......",
+  "....PPPPPPP.......",
+  "....VVVVVVV.......",
+  "....VVVVVVV.......",
+  "....VV...VV.......",
+  "....VV...VV.......",
+]);
+
+add("Rainbow", "weather", "icon", [
+  "....EEEEEEEE......",
+  "...EEOOOOOOEE.....",
+  "..EEOYYYYYYOEE....",
+  ".EEOYYMMMMYYOEE...",
+  ".EOYYMMNNMMYYOE...",
+  ".EOYMMNNNNMMYOE...",
+  "EEOYMMN..NMMYOEE..",
+  "EOYYMM....MMYYOE..",
+  "EOYMM......MMYOE..",
+  "EOYM........MYOE..",
+]);
+
+add("Sun", "weather", "icon", [
+  "Y.....YYY.....Y...",
+  ".Y...YYYYY...Y....",
+  "..Y.YYYYYYY.Y.....",
+  "...YYYYYYYYY......",
+  "...YYYWWYYYY......",
+  ".YYYYYWWYYYYY.....",
+  ".YYYYYYYYYYYY.....",
+  "...YYYYYYYYY......",
+  "...YYYYYYYYY......",
+  "..Y.YYYYYYY.Y.....",
+  ".Y...YYYYY...Y....",
+  "Y.....YYY.....Y...",
+]);
+
+add("Snowflake", "weather", "icon", [
+  ".......S..........",
+  "...S...S...S......",
+  "....S..S..S.......",
+  ".....SSSSS........",
+  ".......S..........",
+  "SSSSSSSSSSSSS.....",
+  ".......S..........",
+  ".....SSSSS........",
+  "....S..S..S.......",
+  "...S...S...S......",
+  ".......S..........",
+]);
+
+add("Lightning", "weather", "icon", [
+  "......YYYY........",
+  ".....YYYYY........",
+  "....YYYY..........",
+  "...YYYY...........",
+  "...YYYYYYY........",
+  "......YYYY........",
+  ".....YYYY.........",
+  "....YYYY..........",
+  "...YYYY...........",
+  "...YYY............",
+  "...YY.............",
+]);
+
+add("Raincloud", "weather", "icon", [
+  ".....AAAAAA.......",
+  "....AAAAAAAA......",
+  "...AAAAAAAAAA.....",
+  "..AAAAAAAAAAAA....",
+  "..AAAAAAAAAAAA....",
+  "...AAAAAAAAAA.....",
+  "....S..S..S.......",
+  "....S..S..S.......",
+  "...S..S..S........",
+  "...S..S..S........",
+]);
+
+add("Bee", "insect", "icon", [
+  "WW..........WW....",
+  ".WW........WW.....",
+  "..WWWWWWWWWW......",
+  "...WYYYYYYYW......",
+  "...YYKKKKKYY......",
+  "...YYYYYYYYY......",
+  "...YYKKKKKYY......",
+  "...YYYYYYYYY......",
+  "....YYYYYYY.......",
+  ".....K...K........",
+]);
+
+add("Ladybird", "insect", "icon", [
+  "......KK..........",
+  ".....KKKK.........",
+  "....EEEEEEEE......",
+  "...EEWEEEEEEE.....",
+  "...EWEKEKEEEE.....",
+  "...EEEEKEEEEE.....",
+  "...EEKEKEEEEE.....",
+  "...EEEEEEEEEE.....",
+  "....EEEEEEEE......",
+  ".....E....E.......",
+]);
+
+add("Butterfly", "insect", "icon", [
+  "VVV..........VVV..",
+  "VVVV...KK...VVVV..",
+  "VVHVV..KK..VVHVV..",
+  "VVVVVVKKKKVVVVVV..",
+  "VVHVVVVKKVVVVHVV..",
+  "VVVVVV.KK.VVVVVV..",
+  "VVVVV..KK..VVVVV..",
+  ".VVV...KK...VVV...",
+  ".......KK.........",
+]);
+
+add("Dragonfly", "insect", "icon", [
+  "WWW....TT....WWW..",
+  "WWWWW.TTTT.WWWWW..",
+  "WWWWWTTTTTTWWWWW..",
+  "WWW...TTTT...WWW..",
+  ".......TT.........",
+  "WWW...TTTT...WWW..",
+  "WWWWWTTTTTTWWWWW..",
+  "WWWWW.TTTT.WWWWW..",
+  "WWW....TT....WWW..",
+]);
+
+add("Snail", "insect", "icon", [
+  "..........MM......",
+  ".........MMMM.....",
+  "....OOOOOMMMM.....",
+  "...OOWWOOOOO......",
+  "...OWKWOOOOO......",
+  "...OOWWOOOOO......",
+  "....OOOOOOOO......",
+  "....OOOOOOOO......",
+  "...MM......MM.....",
+  "...M........M.....",
+]);
+
+add("Hat", "clothes", "icon", [
+  "......EEEE........",
+  ".....EEWWEE.......",
+  "....EEEEEEEE......",
+  "...EEEEEEEEEE.....",
+  "...EEEEEEEEEE.....",
+  "..EEEEEEEEEEEE....",
+  ".EEEEEEEEEEEEEE...",
+  "EEEEEEEEEEEEEEEE..",
+]);
+
+add("Boot", "clothes", "icon", [
+  "....UUUUU.........",
+  "....UWWUU.........",
+  "....UUUUU.........",
+  "....UUUUU.........",
+  "....UUUUU.........",
+  "....UUUUU.........",
+  "....UUUUUUUUU.....",
+  "....UUUUUUUUU.....",
+  "....UWWWWWWUU.....",
+  "....UUUUUUUUU.....",
+]);
+
+add("Dress", "clothes", "icon", [
+  "......VV..........",
+  ".....VVVV.........",
+  ".....VWWV.........",
+  ".....VVVV.........",
+  "....VVVVVV........",
+  "...VVVVVVVV.......",
+  "..VVHVVVVHVV......",
+  ".VVVVVVVVVVVV.....",
+  ".VVVVVVVVVVVV.....",
+  "..VVVVVVVVVV......",
+]);
+
+add("Crown", "clothes", "icon", [
+  "Y....Y....Y.......",
+  "YY..YYY..YY.......",
+  "YYYYYYYYYYY.......",
+  "YYWYYYYYWYY.......",
+  "YYYYYYYYYYY.......",
+  "YYYYRRYYYYY.......",
+  "YYYYYYYYYYY.......",
+  ".YYYYYYYYY........",
+]);
+
+add("Scarf", "clothes", "icon", [
+  "..............EE..",
+  ".............EEE..",
+  ".EEEEEEEEEEEEEE...",
+  "EEWWEEEEEEEEEE....",
+  "EEEEEEEEEEEE......",
+  "EEEEEEEEEE........",
+  "..EE...EE.........",
+  "..EE....EE........",
+  "..EEE....EE.......",
+  "...EE.............",
+]);
+
+add("Planet", "space", "icon", [
+  "......NNNN........",
+  "....NNNNNNNN......",
+  "...NNTTNNNNNN.....",
+  "..NNTTNNNNNNNN....",
+  "..NTTNNNNNNNNN....",
+  ".NNTTTTNNNNNNNN...",
+  ".NNNNTTNNNNNNNN...",
+  "..NNNNNNNNTTTT....",
+  "..NNNNNNNNNTTN....",
+  "...NNNNNNNNNN.....",
+  "....NNNNNNNN......",
+  "......NNNN........",
+]);
+
+add("Moon", "space", "icon", [
+  ".....WWWWW........",
+  "....WWWWWWWW......",
+  "...WWWAAWWWWW.....",
+  "...WWWWWWAAWW.....",
+  "..WWWWWWWWWWW.....",
+  "..WWAAWWWWWWW.....",
+  "..WWWWWWWAAWW.....",
+  "...WWWWWWWWWW.....",
+  "...WWWAAWWWW......",
+  "....WWWWWWW.......",
+  ".....WWWWW........",
+]);
+
+add("Satellite", "space", "icon", [
+  "AA............AA..",
+  "AAAA........AAAA..",
+  "AWWAAAAAAAAAAWWA..",
+  "AAAA....WW..AAAA..",
+  "AA.....WWWW...AA..",
+  "......WWWWWW......",
+  ".......WWWW.......",
+  "........WW........",
+  "........WW........",
+  "........YY........",
+]);
+
+add("UFO", "space", "icon", [
+  "......MMMM........",
+  ".....MWWWWM.......",
+  "....MWWKWWWM......",
+  "...MMMWWWWMMM.....",
+  "..AAAAAAAAAAAA....",
+  ".AAYWYAAYWYAAA....",
+  "..AAAAAAAAAAAA....",
+  "...AAAAAAAAAA.....",
+  "......S..S........",
+  ".....S....S.......",
+]);
+
+add("Comet", "space", "icon", [
+  "WW................",
+  ".WWW..............",
+  "..WWWW....YYYY....",
+  "...WWWWW.YYYYYY...",
+  "....WWWWWYYWWYY...",
+  ".....WWWWWYWYY....",
+  "......WWWWYYY.....",
+  ".......WWWWW......",
+  "........WWW.......",
+  ".........W........",
+]);
+
+add("Kite", "toy", "icon", [
+  ".......EE.........",
+  "......EEEE........",
+  ".....EEYYEE.......",
+  "....EEYYYYEE......",
+  "...EEYYVVYYEE.....",
+  "....EEYYYYEE......",
+  ".....EEYYEE.......",
+  "......EEEE........",
+  ".......EK.........",
+  "......K..K........",
+  ".....K....K.......",
+  "....K......K......",
+]);
+
+add("Teddy", "toy", "icon", [
+  "..PP....PP........",
+  ".PPPP..PPPP.......",
+  ".PWWPPPPWWPP......",
+  ".PWKPPPPWKPP......",
+  ".PPPPPPPPPPP......",
+  ".PPPPHHPPPPP......",
+  ".PPPPPPPPPPP......",
+  "..PPPPPPPPP.......",
+  "..PP.PPPP.PP......",
+  "...P......P.......",
+]);
+
+add("Robot", "toy", "icon", [
+  "......S..S........",
+  ".....SSSSSS.......",
+  "....SWWSSWWS......",
+  "....SWKSSKWS......",
+  "....SSSSSSSS......",
+  "....SSHHHHSS......",
+  "...SSSSSSSSSS.....",
+  "...SS.SSSS.SS.....",
+  "...SS.SSSS.SS.....",
+  "...SS......SS.....",
+]);
+
+add("Dice", "toy", "icon", [
+  "....WWWWWWWW......",
+  "...WWKWWWWKWW.....",
+  "...WWWWKWWWWW.....",
+  "...WWKWWWWKWW.....",
+  "...WWWWWWWWWW.....",
+  "...WWWWWWWWWA.....",
+  "...WWWWWWWAAA.....",
+  "...WWWWWWAAAA.....",
+  "....WWWWWAAAA.....",
+  ".....AAAAAAAA.....",
+]);
+
+add("Yoyo", "toy", "icon", [
+  "....EEEEEEEE......",
+  "...EEWWWWWWEE.....",
+  "...EWWEEEEWWE.....",
+  "...EWEEEEEEWE.....",
+  "...EWWEEEEWWE.....",
+  "...EEWWWWWWEE.....",
+  "....EEEEEEEE......",
+  "........KK........",
+  "........KK........",
+  "........KK........",
+  "........KK........",
+]);
+
+add("Barn", "building", "icon", [
+  "......EE..........",
+  ".....EEEE.........",
+  "....EEEEEEEE......",
+  "...EEEEEEEEEE.....",
+  "..EEEEEEEEEEEE....",
+  ".EEEEEEEEEEEEEE...",
+  ".EWWWWWWWWWWWWEE..",
+  ".EWWEEEEEEEEWWE...",
+  ".EWEEEEEEEEEEWE...",
+  ".EWEEEWWWWEEEWE...",
+  ".EWEEEWUUWEEEWE...",
+  ".EEEEEEEEEEEEEE...",
+  ".FFFFFFFFFFFFFF...",
+]);
+
+add("Tent", "building", "icon", [
+  ".......OO.........",
+  "......OOOO........",
+  ".....OOWWOO.......",
+  "....OOWWWWOO......",
+  "...OOOWWWWOOO.....",
+  "...OOOOWWOOOO.....",
+  "..OOOOOOOOOOOO....",
+  "..OOOWWWWWWOOO....",
+  ".OOOOWUUUUWOOOO...",
+  ".OOOOWUUUUWOOOO...",
+  ".OOOOOOOOOOOOOO...",
+]);
+
+add("Igloo", "building", "icon", [
+  ".....WWWWW........",
+  "....WWWWWWW.......",
+  "...WWWWWWWWW......",
+  "..WWWSSSSSWWW.....",
+  "..WWSSWWSSWWW.....",
+  ".WWWSSWWSSWWWW....",
+  ".WWWWSSSSSWWWW....",
+  ".WWWWWWWWWWWWW....",
+  ".WWWWW....WWWW....",
+  ".WWWWW....WWWW....",
+  "..WWWWWWWWWWW.....",
+]);
+
+add("Well", "building", "icon", [
+  "....UU....UU......",
+  "....UUUUUUUU......",
+  ".....U.AA.U.......",
+  ".....U.AA.U.......",
+  ".....U.AA.U.......",
+  "....AAAAAAAA......",
+  "....AWWWWWWAA.....",
+  "....AAAAAAAA......",
+  "....AWWWWWWAA.....",
+  "....AAAAAAAA......",
+  ".....AAAAAA.......",
+]);
+
+add("House", "building", "icon", [
+  ".......EE.........",
+  "......EEEE........",
+  ".....EEEEEE.......",
+  "....EEEEEEEE......",
+  "...EEEEEEEEEE.....",
+  "..EEEEEEEEEEEE....",
+  ".EEEEEEEEEEEEEE...",
+  ".EWWWWWWWWWWWWEE..",
+  ".EWWWWWWWWWWWWE...",
+  ".EWWYYWWWWYYWWE...",
+  ".EWWYYWWUUYYWWE...",
+  ".EWWWWWWUUWWWWE...",
+  ".EEEEEEEEEEEEEE...",
+]);
+
+add("Teapot", "object", "icon", [
+  ".........TT.......",
+  "........TTT.......",
+  "AA....TTTTTT......",
+  "AAA..TTWWTTTT.....",
+  "A.A.TTWWTTTTT.AA..",
+  "AA..TTTTTTTTTAA...",
+  "....TTTTTTTTAA....",
+  "....TTTTTTTTA.....",
+  "....TTTTTTTT......",
+  ".....TTTTTT.......",
+]);
+
+add("Umbrella", "object", "icon", [
+  ".....EEEEEE.......",
+  "....EEEEEEEE......",
+  "...EEEWWEEEE......",
+  "..EEEEWWEEEEE.....",
+  ".EEEEEEEEEEEEE....",
+  "EEEEEEEEEEEEEEEE..",
+  ".......UU.........",
+  ".......UU.........",
+  ".......UU.........",
+  ".......UU.........",
+  "......UUU.........",
+  "......UU..........",
+]);
+
+add("Lantern", "object", "icon", [
+  "......AAA.........",
+  ".....AAAAA........",
+  "....AAAAAAAA......",
+  "....AYYYYYYA......",
+  "....AYYWYYA.......",
+  "....AYYYYYYA......",
+  "....AYYWYYA.......",
+  "....AYYYYYYA......",
+  "....AAAAAAAA......",
+  ".....AAAAA........",
+  "......AAA.........",
+]);
+
+add("Gift", "object", "icon", [
+  ".....EE..EE.......",
+  "......EEEE........",
+  "....EEEEEEEE......",
+  "...RRRREEEERRRR...",
+  "...RRRRERRRRRR....",
+  "...RRRREEEERRRR...",
+  "...RRRRERRRRRR....",
+  "...RRRREEEERRRR...",
+  "...RRRRERRRRRR....",
+  "...RRRRRRRRRRR....",
+]);
+
+add("Clock", "object", "icon", [
+  ".....WWWWW........",
+  "....WWWWWWW.......",
+  "...WWWKWWWWW......",
+  "...WWWKWWWWW......",
+  "..WWWWKWWWWWW.....",
+  "..WWWWKKKWWWW.....",
+  "..WWWWWWKWWWW.....",
+  "...WWWWWWWWWW.....",
+  "...WWWWWWWWW......",
+  "....WWWWWWW.......",
+  ".....WWWWW........",
+]);
+
+add("Trophy", "object", "icon", [
+  "AA..YYYYYY..AA....",
+  "AA.YYYYYYYY.AA....",
+  "A..YYWWWWYY..A....",
+  "...YYYYYYYY.......",
+  "...YYYYYYYY.......",
+  "....YYYYYY........",
+  ".....YYYY.........",
+  "......YY..........",
+  ".....YYYY.........",
+  "....YYYYYY........",
+  "....YYYYYY........",
+]);
+
+add("Camera", "object", "icon", [
+  "......AAA.........",
+  ".....AAAAA........",
+  "..AAAAAAAAAAAA....",
+  ".AAAAAAAAAAAAAA...",
+  ".AAWWWWWWWWWWAA...",
+  ".AAWWKKKKKKWWAA...",
+  ".AAWWKYYYYKWWAA...",
+  ".AAWWKKKKKKWWAA...",
+  ".AAWWWWWWWWWWAA...",
+  ".AAAAAAAAAAAAAA...",
+  "..AAAAAAAAAAAA....",
+]);
+
+add("Backpack", "object", "icon", [
+  ".....VVVVVV.......",
+  "....VVWWVVVV......",
+  "...VVVWWVVVVV.....",
+  "...VVVVVVVVVV.....",
+  "...VVYYYYYYVV.....",
+  "...VVVVVVVVVV.....",
+  "...VVYYYYYYVV.....",
+  "...VVVVVVVVVV.....",
+  "...VV....VVVV.....",
+  "...VV....VVVV.....",
+  "....VVVVVVVV......",
+]);
+
+
 const KIND_ORDER = [
   "food", "vehicle", "animal", "landmark", "music", "sea",
   "plant", "sport", "bird", "tool", "drink", "fantasy",
@@ -1375,97 +1941,154 @@ function pickSubject(index) {
   return pool[((turn % pool.length) + pool.length) % pool.length];
 }
 
-function pickSecond(index, first) {
-  const n = index - 30;
-  if (n < 20) return null; // from L51, a second subject enriches the scene
-  const ki = Math.max(0, KIND_ORDER.indexOf(first.kind));
-  // Jump far around the wheel so the companion is a different category.
-  const kind = KIND_ORDER[(ki + 7) % KIND_ORDER.length];
-  const pool = spritesOf(kind);
-  if (!pool.length) return null;
-  let s = pool[Math.floor(n / 3) % pool.length];
-  if (s.name === first.name) s = pool[(Math.floor(n / 3) + 1) % pool.length];
+function trimRows(rows) {
+  let top = 0, bot = rows.length - 1, left = rows[0].length, right = 0;
+  while (top < rows.length && /^[ .]*$/.test(rows[top])) top++;
+  while (bot > top && /^[ .]*$/.test(rows[bot])) bot--;
+  for (let r = top; r <= bot; r++) {
+    const l = rows[r].search(/[^ .]/);
+    const rr = rows[r].replace(/[ .]+$/, "").length;
+    if (l >= 0 && l < left) left = l;
+    if (rr > right) right = rr;
+  }
+  if (top > bot) return rows;
+  return rows.slice(top, bot + 1).map((line) => line.slice(left, right));
+}
+
+function scaleN(rows, n) {
+
+  const out = [];
+  for (const line of rows) {
+    let wide = "";
+    for (const ch of line) wide += ch.repeat(n);
+    for (let i = 0; i < n; i++) out.push(wide);
+  }
+  return out;
+}
+
+/** Uniform nearest-neighbour scale so the icon fills as much of the 28×32 plate as it can. */
+function scaleTo(rows, boxW, boxH) {
+  rows = trimRows(rows);
+  const tw = rows[0].length, th = rows.length;
+  const s = Math.min(boxW / tw, boxH / th);
+  let nw = Math.max(1, Math.round(tw * s));
+  let nh = Math.max(1, Math.round(th * s));
+  if (nw > boxW) nw = boxW;
+  if (nh > boxH) nh = boxH;
+  const out = [];
+  for (let y = 0; y < nh; y++) {
+    const sy = Math.min(th - 1, Math.floor((y + 0.5) * th / nh));
+    let line = "";
+    for (let x = 0; x < nw; x++) {
+      const sx = Math.min(tw - 1, Math.floor((x + 0.5) * tw / nw));
+      line += rows[sy][sx];
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+function fitIcon(rows, boxW, boxH) {
+  return { rows: scaleTo(rows, boxW, boxH), scale: 0 };
+}
+
+function pixelCount(g) {
+  let n = 0;
+  for (const row of g) for (const ch of row) if (ch && ch !== ".") n++;
+  return n;
+}
+
+const COLOR_CLASH = {
+  R: "EUHOP", E: "RUHOP", U: "ERAO", O: "ERYUG",
+  Y: "GOCW", G: "YO", F: "MTN", M: "FT", T: "FNSK",
+  N: "TKA", K: "NAT", A: "NKWU", W: "CAY", C: "WYP",
+  P: "RHC", H: "RPE", S: "TCW", V: "NH",
+};
+function clashes(ch, used) {
+  for (const u of used) {
+    if (u === ch) return true;
+    if ((COLOR_CLASH[u] || "").includes(ch)) return true;
+  }
+  return false;
+}
+function badgeLetter(used, name) {
+  const LIGHT = new Set(["C", "W", "Y", "G", "M", "P", "S", "H", "T", "O", "R", "E"]);
+  const hasLight = [...used].some((c) => LIGHT.has(c));
+  // Contrast with the subject, skip near-neighbours (crimson hat must not
+  // sit on a rust or coral field), then pick a unique colour per name.
+  const cands = hasLight
+    ? ["N", "F", "A", "T", "K", "U", "E"]
+    : ["C", "Y", "S", "P", "H", "M", "W"];
+  const free = cands.filter((c) => !clashes(c, used));
+  const pool = free.length ? free : cands.filter((c) => !used.has(c));
+  const pick = pool.length ? pool : cands;
+  let h = 0;
+  const s = name || "";
+  for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0;
+  return pick[h % pick.length];
+}
+
+/** Unique plain background for thin silhouettes, leaving a 1-cell dark frame. */
+function paintSubjectGround(g, colour, minPixels) {
+  if (pixelCount(g) >= minPixels) return false;
+  const h = g.length, w = g[0].length;
+  const inset = 1;
+  for (let y = inset; y < h - inset; y++) {
+    for (let x = inset; x < w - inset; x++) {
+      if (!g[y][x] || g[y][x] === ".") g[y][x] = colour;
+    }
+  }
+  return true;
+}
+
+const DARK_INK = ["K", "U", "F", "N", "A", "E"];
+function outlineLetter(used) {
+  for (const ch of DARK_INK) if (used.has(ch)) return ch;
+  return "K";
+}
+
+function usedLetters(g) {
+  const s = new Set();
+  for (const row of g) for (const ch of row) if (ch && ch !== ".") s.add(ch);
   return s;
 }
 
-const NEAR_LETTER = {
-  R: ["P", "U", "V", "G"],
-  C: ["P", "G", "S", "M"],
-  M: ["G", "S", "C", "U"],
-  P: ["R", "G", "C", "U"],
-  G: ["P", "M", "C", "R"],
-  V: ["U", "R", "S", "P"],
-  S: ["C", "M", "V", "G"],
-  U: ["R", "V", "P", "M"],
-};
-function nearestLetter(ch, pal) {
-  if (!ch || ch === "." || ch === " ") return ch;
-  if (pal.includes(ch)) return ch;
-  for (const n of (NEAR_LETTER[ch] || [])) if (pal.includes(n)) return n;
-  return pal[0];
-}
-function lettersIn(rows) {
-  const s = new Set();
-  for (const line of rows) for (const ch of line) if (ch && ch !== "." && ch !== " ") s.add(ch);
-  return [...s];
-}
-function bindTheme(theme, pal) {
-  const pick = (...prefs) => {
-    for (const c of prefs) if (c && pal.includes(c)) return c;
-    return pal[0];
-  };
-  return {
-    ...theme,
-    sky: pick(theme.sky, "S", "V", "C"),
-    skyHi: pick(theme.skyHi, theme.sky, "C", "P"),
-    ground: pick(theme.ground, "M", "U", "G", "P"),
-    soil: pick(theme.soil, "U", "R", "P"),
-    sun: pick(theme.sun, "G", "P", "C"),
-    cloud: pick(theme.cloud, "C", "P", "S"),
-    water: pick(theme.water, "S", "V"),
-    foam: pick(theme.foam, "C", "P"),
-  };
-}
-function buildPalette(subjectRows, secondRows, theme, budget) {
-  const cap = Math.max(4, Math.min(6, budget || 5));
-  const sub = lettersIn(subjectRows);
-  const reserve = cap <= 4 ? 1 : 2;
-  const pal = sub.slice(0, Math.max(2, cap - reserve));
-  const extras = [
-    theme.sky, theme.ground, theme.soil, theme.sun, theme.cloud, theme.skyHi,
-    ...lettersIn(secondRows || []),
-    "C", "U", "M", "S", "G", "P", "R", "V",
-  ];
-  for (const ch of extras) {
-    if (pal.length >= cap) break;
-    if (ch && !pal.includes(ch)) pal.push(ch);
+/** 4-connected outline around the icon, into empty cells only. */
+function addOutline(g, ink) {
+  const h = g.length, w = g[0].length;
+  const paint = [];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (g[y][x] && g[y][x] !== ".") continue;
+      let next = false;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const xx = x + dx, yy = y + dy;
+        if (yy < 0 || xx < 0 || yy >= h || xx >= w) continue;
+        const ch = g[yy][xx];
+        if (ch && ch !== "." && ch !== ink) { next = true; break; }
+      }
+      if (next) paint.push([x, y]);
+    }
   }
-  return pal.slice(0, cap);
-}
-function remapRows(rows, pal) {
-  return rows.map((line) => [...line].map((ch) => (ch === "." || ch === " " ? ch : nearestLetter(ch, pal))).join(""));
+  for (const [x, y] of paint) g[y][x] = ink;
 }
 
-function clampColors(g, budget, boxes) {
-  const cap = Math.max(4, Math.min(6, budget || 5));
-  const inSub = (x, y) => anyBox(x, y, boxes);
-  for (let guard = 0; guard < 16; guard++) {
-    const counts = letterCounts(g);
+function letterCountsGrid(g) {
+  const n = {};
+  for (const row of g) for (const ch of row) if (ch && ch !== ".") n[ch] = (n[ch] || 0) + 1;
+  return n;
+}
+
+/** Merge the scarcest colour into its most common neighbour until <= cap. Never drop below 4 if we can help it. */
+function clampIconColors(g, cap) {
+  const budget = Math.max(4, Math.min(6, cap || 5));
+  for (let guard = 0; guard < 12; guard++) {
+    const counts = letterCountsGrid(g);
     const used = Object.keys(counts).sort((a, b) => counts[a] - counts[b]);
-    if (used.length <= cap) return;
-    // Prefer merging a scarce accent that lives mostly outside the subject.
-    let from = used[0];
-    for (const ch of used) {
-      let inside = 0, total = 0;
-      for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
-        if (g[y][x] !== ch) continue;
-        total++;
-        if (inSub(x, y)) inside++;
-      }
-      if (inside * 2 <= total) { from = ch; break; }
-    }
+    if (used.length <= budget) return;
+    const from = used[0];
     const allowed = used.filter((c) => c !== from);
-    const fallback = allowed.sort((a, b) => counts[b] - counts[a])[0];
+    const fallback = allowed[allowed.length - 1];
     for (let y = 0; y < g.length; y++) {
       for (let x = 0; x < g[0].length; x++) {
         if (g[y][x] !== from) continue;
@@ -1481,375 +2104,130 @@ function clampColors(g, budget, boxes) {
   }
 }
 
-function overlapsAvoid(x, y, w, h, avoid) {
-  const list = !avoid ? [] : (Array.isArray(avoid) ? avoid : [avoid]);
-  return list.some((box) =>
-    box && x < box.x + box.w + 2 && x + w > box.x - 2 && y < box.y + box.h + 2 && y + h > box.y - 2
-  );
-}
-
-function plantMissing(g, need, rng, avoid) {
-  const present = new Set();
-  for (const row of g) for (const ch of row) if (ch && ch !== ".") present.add(ch);
-  const accents = { R: "flower", V: "tulip", G: "fish", P: "shell", C: "star", M: "bush", U: "rock" };
-  if (present.size >= need) return;
-  for (const ch of LETTERS) {
-    if (present.size >= need) return;
-    if (present.has(ch)) continue;
-    let placed = false;
-    for (let tries = 0; tries < 40 && !placed; tries++) {
-      const cx = 2 + Math.floor(rng() * (g[0].length - 6));
-      const cy = 2 + Math.floor(rng() * (g.length - 6));
-      if (overlapsAvoid(cx, cy, 5, 4, avoid)) continue;
-      const prop = PROPS[accents[ch]] || PROPS.star;
-      stamp(g, cx, cy, prop, null);
-      let found = false;
-      for (const row of g) if (row.includes(ch)) { found = true; break; }
-      if (!found) fillDisk(g, cx + 1, cy + 1, 1.2, ch);
-      placed = true;
-    }
-    if (!placed) {
-      // Last resort: a 2×2 patch in a corner of the sky, away from the subject.
-      const cx = avoid && !Array.isArray(avoid) && avoid.x > 8 ? 2 : 2;
-      const cy = 2;
-      fillDisk(g, cx + 1, cy + 1, 1.3, ch);
-    }
-    present.add(ch);
-  }
-}
-
-function addRichness(g, theme, horizon, richness, rng) {
-  const propList = theme.id === "sea" || theme.id === "coast"
-    ? ["fish", "shell", "buoy", "star"]
-    : theme.id === "night"
-      ? ["star", "mushroom", "bush"]
-      : ["flower", "tulip", "bush", "rock", "mushroom", "fence"];
-  const n = Math.min(8, 1 + richness);
-  for (let i = 0; i < n; i++) {
-    const key = propList[Math.floor(rng() * propList.length)];
-    const rows = PROPS[key];
-    const x = 1 + Math.floor(rng() * (g[0].length - rows[0].length - 2));
-    const y = key === "star"
-      ? (2 + Math.floor(rng() * Math.max(2, horizon - 6)))
-      : (horizon - (rows.length - 1) + Math.floor(rng() * 2));
-    stamp(g, x, y, rows, null);
-  }
-  // Fine brick / grass / ripple ticks for later levels.
-  if (richness >= 4) {
-    for (let i = 0; i < richness * 3; i++) {
-      const x = 2 + Math.floor(rng() * (g[0].length - 4));
-      const y = 2 + Math.floor(rng() * (g.length - 4));
-      const here = g[y][x];
-      if (!here || here === ".") continue;
-      const tick = (here === theme.ground) ? theme.soil
-        : (here === theme.sky) ? theme.skyHi
-        : (here === theme.water) ? theme.foam
-        : here;
-      if ((x + y + i) % 2 === 0) setp(g, x, y, tick);
-    }
-  }
-}
-
-function trimRows(rows) {
-  let top = 0, bot = rows.length - 1, left = rows[0].length, right = 0;
-  while (top < rows.length && /^[ .]*$/.test(rows[top])) top++;
-  while (bot > top && /^[ .]*$/.test(rows[bot])) bot--;
-  for (let r = top; r <= bot; r++) {
-    const l = rows[r].search(/[^ .]/);
-    const rr = rows[r].replace(/[ .]+$/, "").length;
-    if (l >= 0 && l < left) left = l;
-    if (rr > right) right = rr;
-  }
-  if (top > bot) return rows;
-  return rows.slice(top, bot + 1).map((line) => line.slice(left, right));
-}
-
-function scale2(rows) {
-  const out = [];
-  for (const line of rows) {
-    let wide = "";
-    for (const ch of line) wide += ch + ch;
-    out.push(wide, wide);
-  }
-  return out;
-}
-
-function cropRows(rows, maxW, maxH) {
-  let out = rows;
-  if (out[0].length > maxW) {
-    const extra = out[0].length - maxW;
-    const left = Math.floor(extra / 2);
-    out = out.map((line) => line.slice(left, left + maxW));
-  }
-  if (out.length > maxH) {
-    const extra = out.length - maxH;
-    const top = Math.floor(extra / 2);
-    out = out.slice(top, top + maxH);
-  }
-  return out;
-}
-
-function preparedSprite(subject, pal, maxW, maxH) {
-  let rows = trimRows(subject.rows);
-  // A 15-wide sprite is 30 pixels at 2×, just over the 28-wide canvas.
-  // Scale anyway and crop a sliver so the subject fills the scene instead
-  // of sitting as a tiny island.
-  if (rows[0].length * 2 <= maxW + 4 && rows.length * 2 <= maxH + 4) rows = scale2(rows);
-  rows = cropRows(rows, maxW, maxH);
-  const mapped = pal ? rows.map((line) => [...line].map((ch) => (ch === "." || ch === " " ? ch : (pal[ch] || ch))).join("")) : rows;
-  return { rows: mapped, w: mapped[0].length, h: mapped.length };
-}
-
-function placeSprite(g, subject, pal, x, y) {
-  stamp(g, x, y, subject.rows, pal);
-}
-
-function signaturePal(subject) {
-  // Keep identity colours for food, buildings and plants so a watermelon
-  // never becomes peach, a sunflower never loses its gold, etc.
-  if (subject.kind === "food" || subject.kind === "building" || subject.kind === "plant") return null;
-  return true; // caller may still pass a body pal
-}
-
-
-function inBox(x, y, box) {
-  return box && x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h;
-}
-
-function anyBox(x, y, boxes) {
-  if (!boxes) return false;
-  const list = Array.isArray(boxes) ? boxes : [boxes];
-  return list.some((b) => inBox(x, y, b));
-}
-
-function raiseDetail(g, theme, horizon, minDetail, boxes) {
+function addHighlightAndShade(g, body, hi, shade) {
   const h = g.length, w = g[0].length;
+  // Light top-left edge of the body, dark bottom-right — connected, not speckles.
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      if (g[y][x] !== body) continue;
+      const up = g[y - 1][x], left = g[y][x - 1], down = g[y + 1][x], right = g[y][x + 1];
+      if (hi && (up !== body && up !== hi && up !== shade) && (left !== body && left !== hi)) {
+        if ((x + y) % 2 === 0) g[y][x] = hi;
+      } else if (shade && (down === body || down === shade) && (right === body || right === shade)) {
+        if (down !== body && right !== body) continue;
+        if (y > h * 0.55 && (x + y) % 3 === 0) g[y][x] = shade;
+      }
+    }
+  }
+}
+
+function enrichIcon(g, minDetail) {
   const score = () => pictureMetricsFromGrid(g).detail;
-  // Connected decorations only — never isolated speckles, which leave the
-  // solver chasing 1-stitch leftovers late in a level.
-  const props = theme.id === "sea" || theme.id === "coast"
-    ? [PROPS.fish, PROPS.shell, PROPS.buoy, PROPS.star]
-    : theme.id === "night"
-      ? [PROPS.star, PROPS.bush, PROPS.mushroom, PROPS.fence]
-      : [PROPS.flower, PROPS.tulip, PROPS.bush, PROPS.mushroom, PROPS.rock, PROPS.fence];
-  // Brick / grass rows along the ground add a lot of edges and stay connected.
-  for (let x = 1; x < w - 1; x++) {
-    for (let k = 0; k < 3; k++) {
-      const y = h - 2 - k;
-      if (anyBox(x, y, boxes)) continue;
-      if ((x + k) % 3 === 0) setp(g, x, y, theme.soil);
-      else if ((x + k) % 3 === 1 && k === 0) setp(g, x, y, theme.ground);
-    }
-  }
-  let i = 0;
-  while (score() < minDetail && i < 80) {
-    const rows = props[i % props.length];
-    const x = 2 + ((i * 11) % Math.max(1, w - rows[0].length - 4));
-    const y = (i % 3 === 0)
-      ? 3 + ((i * 5) % Math.max(1, Math.min(6, horizon - rows.length - 4)))
-      : horizon - (rows.length - 1);
-    const overlaps = [...Array(rows.length).keys()].some((rr) =>
-      [...Array(rows[0].length).keys()].some((cc) => anyBox(x + cc, y + rr, boxes))
-    );
-    if (!overlaps && y >= 2 && y + rows.length < h - 1) stamp(g, x, y, rows, null);
-    // A wide, connected cloud or hill if we still need edges. Prefer a cloud
-    // colour that will not smear into a large existing subject-coloured field.
-    if (score() < minDetail && i % 2 === 1) {
-      const cx = 4 + ((i * 7) % (w - 8));
-      const cy = 4 + (i % 3);
-      const cloudCol = theme.cloud;
-      if (!anyBox(cx, cy, boxes) && !anyBox(cx + 2, cy, boxes)) {
-        fillDisk(g, cx, cy, 1.8, cloudCol);
-        fillDisk(g, cx + 2, cy, 2.0, cloudCol);
-      }
-    }
-    i++;
-  }
-}
-
-function letterCounts(g) {
-  const counts = {};
-  for (const row of g) for (const ch of row) if (ch && ch !== ".") counts[ch] = (counts[ch] || 0) + 1;
-  return counts;
-}
-
-/** Keep colour shares in a solvable band and bump scarce letters, without
- *  overwriting the subject silhouette or leaving 1-pixel speckles. */
-function balanceCounts(g, theme, boxes, minN, maxN) {
+  if (score() >= minDetail) return;
+  const counts = letterCountsGrid(g);
+  const used = Object.keys(counts);
+  if (used.length < 2) return;
+  const body = used.slice().sort((a, b) => counts[b] - counts[a])[0];
+  const accent = used.find((c) => c !== body) || body;
+  // A connected inner contour of the accent colour adds edges without speckles.
   const h = g.length, w = g[0].length;
-  const blocked = (x, y) => anyBox(x, y, boxes);
-  const recount = () => letterCounts(g);
-  for (let pass = 0; pass < 16; pass++) {
-    const counts = recount();
-    const big = Object.entries(counts).sort((a, b) => b[1] - a[1]).find(([, n]) => n > maxN);
-    if (!big) break;
-    const from = big[0];
-    const scarce = LETTERS.slice().sort((a, b) => (counts[a] || 0) - (counts[b] || 0))[0];
-    const candidates = [];
-    if (from === theme.sky) candidates.push(theme.soil, theme.ground, theme.cloud, scarce);
-    else if (from === theme.cloud || from === theme.skyHi) candidates.push(theme.sky, theme.soil, scarce);
-    else if (from === theme.ground) candidates.push(theme.soil, scarce);
-    else candidates.push(scarce, theme.soil, theme.ground);
-    const dest = candidates.find((c) => c && c !== from && (counts[c] || 0) < maxN * 0.9) || scarce;
-    // Connected 2-row band, skipping the subject boxes.
-    const y0 = 2 + (pass * 5) % (h - 6);
-    let painted = 0;
-    for (let y = y0; y < y0 + 2 && y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
-        if (g[y][x] === from && !blocked(x, y)) { g[y][x] = dest; painted++; }
+  const paint = [];
+  for (let y = 1; y < h - 1 && score() < minDetail; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      if (g[y][x] !== body) continue;
+      let border = false;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ch = g[y + dy][x + dx];
+        if (ch && ch !== body && ch !== ".") { border = true; break; }
       }
-    }
-    if (painted < 8) {
-      const x0 = pass % 2 === 0 ? 1 : w - 8;
-      for (let y = 4; y < h - 2; y++) {
-        for (let x = x0; x < x0 + 6 && x < w - 1; x++) {
-          if (g[y][x] === from && !blocked(x, y)) { g[y][x] = dest; painted++; }
-        }
-      }
+      if (border && (x + y) % 2 === 0) paint.push([x, y]);
     }
   }
-  // Grow scarce letters already in the picture — never introduce a new colour.
-  const counts = recount();
-  for (const ch of Object.keys(counts)) {
-    if ((counts[ch] || 0) >= minN) continue;
-    const need = minN - (counts[ch] || 0);
-    let added = 0;
-    for (let tries = 0; tries < 16 && added < need; tries++) {
-      const x = 1 + (tries * 5 + LETTERS.indexOf(ch) * 3) % Math.max(1, w - 5);
-      const y = (tries % 2 === 0)
-        ? (h - 6 - (tries % 3))
-        : (3 + (tries % 4) * 2);
-      let free = 0;
-      for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) {
-        if (!blocked(x + dx, y + dy)) free++;
-      }
-      if (free < 6) continue;
-      for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) {
-        if (blocked(x + dx, y + dy)) continue;
-        setp(g, x + dx, y + dy, ch);
-        added++;
-      }
-    }
+  for (const [x, y] of paint) {
+    if (score() >= minDetail) break;
+    g[y][x] = accent;
   }
 }
 
-function enrichInPalette(g, theme, horizon, minDetail, boxes) {
-  const h = g.length, w = g[0].length;
-  const pal = Object.keys(letterCounts(g));
-  if (pal.length < 2) return;
-  const pick = (...prefs) => {
-    for (const c of prefs) if (c && pal.includes(c)) return c;
-    return pal[pal.length - 1];
-  };
-  const contrast = (ch) => pal.find((c) => c !== ch) || pal[0];
-  const score = () => pictureMetricsFromGrid(g).detail;
-  // A second rolling hill in a contrast colour — one connected edge, no speckles.
-  const hill = pick(theme.soil, theme.ground, theme.cloud, pal[0]);
-  for (let x = 0; x < w; x++) {
-    const rise = 2 + Math.round(1.4 * Math.sin(x / 3.2));
-    for (let k = 0; k < rise; k++) {
-      const y = Math.max(4, horizon - 2 - k);
-      if (!anyBox(x, y, boxes)) setp(g, x, y, hill);
-    }
-  }
-  // Short connected dashes inside large monochrome fields (sky, ground) add
-  // edges without introducing a new colour or 1-pixel leftovers.
-  let n = 0;
-  for (let y = 2; y < h - 2 && score() < minDetail; y++) {
-    for (let x = 2; x < w - 3 && score() < minDetail; x++) {
-      if (anyBox(x, y, boxes) || anyBox(x + 1, y, boxes)) continue;
-      const ch = g[y][x];
-      if (!ch) continue;
-      if (g[y][x + 1] !== ch || g[y][x - 1] !== ch) continue;
-      if (g[y - 1][x] !== ch || g[y + 1][x] !== ch) continue;
-      if ((x + y * 3 + n) % 6 !== 0) continue;
-      const acc = contrast(ch);
-      setp(g, x, y, acc);
-      setp(g, x + 1, y, acc);
-      n++;
-    }
-  }
-}
-
-export function generateEndless(index, _packRng, target) {
-
-  const t = target || { w: 28, h: 32, colors: 5, minPixels: 896, minDetail: 180 + (index - 29) * 4 };
+export function composeEndlessIcon(subject0, target) {
+  const t = target || { w: 28, h: 32, colors: 5, minPixels: 600, minDetail: 200 };
   const w = t.w || 28;
   const h = t.h || 32;
   const colorBudget = Math.max(4, Math.min(6, t.colors || 5));
-  // Picture depends only on the level index so retries and saves stay stable,
-  // even when the packer retries with a different seed.
-  const picSeed = ((index + 1) * 92821 + 17) >>> 0;
-  let a = picSeed || 1;
-  const rng = () => {
-    a = (a + 0x6D2B79F5) >>> 0;
-    let x = a;
-    x = Math.imul(x ^ (x >>> 15), x | 1);
-    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
 
-  const richness = Math.max(0, Math.floor((index - 29) / 5));
-  const subject0 = pickSubject(index);
-  const second0 = pickSecond(index, subject0);
-  const rawTheme = pickTheme(subject0, index);
-  const pal = buildPalette(subject0.rows, second0 && second0.rows, rawTheme, colorBudget);
-  const theme = bindTheme(rawTheme, pal);
   const g = blank(w, h, ".");
-  const { horizon } = paintBackground(g, theme, rng, richness);
+  const fitted = fitIcon(subject0.rows, w, h);
+  const sw = fitted.rows[0].length, sh = fitted.rows.length;
+  const x = Math.max(0, Math.floor((w - sw) / 2));
+  const y = Math.max(0, Math.floor((h - sh) / 2));
+  stamp(g, x, y, fitted.rows, null);
 
-  const subject = { ...subject0, ...preparedSprite(subject0, null, w, Math.max(12, horizon + 2) ) };
-  subject.rows = remapRows(subject.rows, pal);
-  const x = Math.max(1, Math.min(w - subject.w - 1, Math.floor((w - subject.w) / 2)));
-  const y = Math.max(2, horizon - subject.h + 2);
+  const used = usedLetters(g);
+  const ink = outlineLetter(used);
+  addOutline(g, ink);
 
-  // Props go down first so the main subject stays on top and readable.
-  addRichness(g, theme, horizon, richness, rng);
+  // Chunky icons stay on the dark plate. Thin silhouettes get a unique
+  // plain background (campaign-style) so the picture fills the grid
+  // without a shared template colour.
+  // Shading and detail on the icon first, then a unique ground if the
+  // silhouette is still thin — so enrich never hatches the background.
+  clampIconColors(g, colorBudget);
 
-  let secondBox = null;
-  if (second0) {
-    const second = { ...second0, ...preparedSprite(second0, null, Math.min(14, Math.floor((w - 6) / 2)), horizon - 2) };
-    second.rows = remapRows(second.rows, pal);
-    const sx = x + subject.w / 2 < w / 2
-      ? Math.min(w - second.w - 2, w - second.w - 2)
-      : Math.max(2, 2);
-    const sy = Math.max(2, horizon - second.h + 2);
-    if (sx + second.w <= x - 1 || sx >= x + subject.w + 1) {
-      placeSprite(g, second, null, sx, sy);
-      secondBox = { x: sx, y: sy, w: second.w, h: second.h };
-    }
-  }
-  placeSprite(g, subject, null, x, y);
-  const boxes = [{ x, y, w: subject.w, h: subject.h }];
-  if (secondBox) boxes.push(secondBox);
-
-  // Fill any leftover holes so the pixel count never shrinks.
-  for (let r = 0; r < h; r++) {
-    for (let c = 0; c < w; c++) {
-      if (!g[r][c] || g[r][c] === ".") {
-        g[r][c] = r >= horizon ? theme.ground : theme.sky;
+  let present = usedLetters(g);
+  if (present.size < 4) {
+    const counts = letterCountsGrid(g);
+    const body = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    const LIGHT_BODY = new Set(["W", "C", "Y", "G", "P", "S", "H", "M"]);
+    const hiCands = ["W", "C", "Y", "P"].filter((c) => c !== body);
+    const shCands = (LIGHT_BODY.has(body) ? ["A", "N"] : ["U", "K", "A", "F"]).filter((c) => c !== body);
+    const hi = hiCands.find((c) => !present.has(c)) || hiCands[0];
+    const shade = shCands.find((c) => !present.has(c) && c !== hi) || shCands[0];
+    addHighlightAndShade(g, body, hi, shade);
+    const gg = g, hh = g.length, ww = g[0].length;
+    const ensure = (letter, pred, maxN) => {
+      if (usedLetters(gg).has(letter)) return;
+      let n = 0;
+      for (let y = 1; y < hh - 1 && n < maxN; y++) {
+        for (let x = 1; x < ww - 1 && n < maxN; x++) {
+          if (gg[y][x] !== body) continue;
+          if (!pred(x, y, ww, hh)) continue;
+          let edge = false;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const ch = gg[y + dy][x + dx];
+            if (ch && ch !== body && ch !== ".") { edge = true; break; }
+          }
+          if (edge) { gg[y][x] = letter; n++; }
+        }
       }
-    }
+    };
+    ensure(hi, (x, y, w, h) => x + y < (w + h) * 0.45, 10);
+    ensure(shade, (x, y, w, h) => x + y > (w + h) * 0.55, 10);
+    clampIconColors(g, colorBudget);
   }
 
-  // Raise the detail score with grass, ripples and sky ticks that do not
-  // overwrite the already-stamped subject silhouette.
-  raiseDetail(g, theme, horizon, t.minDetail || 0, boxes);
-  // Only plant up to the colour budget, then rebalance shares.
-  plantMissing(g, colorBudget, rng, boxes);
-  balanceCounts(g, theme, boxes, 16, 200);
-  clampColors(g, colorBudget, boxes);
+  enrichIcon(g, t.minDetail || 0);
+  clampIconColors(g, colorBudget);
 
-  // If decorations or the clamp left us short of the detail floor, enrich
-  // using only colours already in the picture so the cap is preserved.
-  let guard = 0;
-  while (pictureMetricsFromGrid(g).detail < (t.minDetail || 0) && guard++ < 8) {
-    enrichInPalette(g, theme, horizon, t.minDetail || 0, boxes);
-    clampColors(g, colorBudget, boxes);
+  if (pictureMetricsFromGrid(g).detail < (t.minDetail || 0)) {
+    const counts = letterCountsGrid(g);
+    const ink2 = Object.keys(counts).sort((a, b) => counts[a] - counts[b])[0];
+    addOutline(g, ink2);
+    clampIconColors(g, colorBudget);
+    enrichIcon(g, t.minDetail || 0);
+    clampIconColors(g, colorBudget);
   }
 
-  const name = second0 && secondBox ? (subject0.name + " & " + second0.name) : subject0.name;
-  return { name, rows: g.map((row) => row.join("")) };
+  const fillFloor = 560;
+  const addedGround = paintSubjectGround(g, badgeLetter(usedLetters(g), subject0.name), fillFloor);
+  const cap = addedGround ? Math.max(colorBudget, Math.min(6, colorBudget + 1)) : colorBudget;
+  clampIconColors(g, cap);
+
+  return { name: subject0.name, kind: subject0.kind, rows: g.map((row) => row.join("")) };
+}
+
+export function generateEndless(index, _packRng, target) {
+  const t = target || { w: 28, h: 32, colors: 5, minPixels: 600, minDetail: 180 + (index - 29) * 4 };
+  return composeEndlessIcon(pickSubject(index), t);
 }
 
 export { SPRITES };

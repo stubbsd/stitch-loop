@@ -1,5 +1,5 @@
 /** Original handmade pixel pictures for Stitch Loop. Tight content grids. */
-export const KEY = { R: "coral", C: "cream", M: "mint", P: "peach", G: "gold", V: "violet", S: "sky", U: "rust" };
+export const KEY = { R: "coral", C: "cream", M: "mint", P: "peach", G: "gold", V: "violet", S: "sky", U: "rust", K: "ink", W: "white", A: "ash", N: "navy", T: "teal", O: "orange", E: "crimson", H: "pink", F: "forest", Y: "lemon" };
 
 function blank(w, h, fill = ".") {
   return Array.from({ length: h }, () => Array(w).fill(fill));
