@@ -142,16 +142,27 @@ function applySend(game, send) {
   return game.tapRack(send.index);
 }
 
-/**
- * Play a level to completion or timeout using a greedy send policy
- * plus a short wait for laps to resolve.
- */
-export function solveLevel(index, { maxSimSec = 240, dt = 1 / 20, fast = true, seed, level } = {}) {
+/** If the greedy pick is a leftover that cannot fire, dig a column instead of looping it. */
+function pickSendPreferDig(game) {
+  const send = pickSend(game);
+  if (!send) return null;
+  const exp = game.exposedColors();
+  const useful = send.group.some((x) => exp.has(x.bob.color));
+  if (!useful && send.kind === "rack") {
+    const cols = legalColumnSends(game);
+    if (cols.length) return cols[0];
+  }
+  return send;
+}
+
+function playAttempt(index, { maxSimSec = 240, dt = 1 / 20, fast = true, seed, level } = {}, picker, { stallAfter = 0 } = {}) {
   const g = makeGame(index, { fast, seed, level });
+  const startLeft = Object.values(g.remaining).reduce((a, b) => a + b, 0);
   let ticks = 0;
   const maxTicks = Math.ceil(maxSimSec / dt);
   let lastFire = 0;
   let lastSend = 0;
+  let lastProgress = 0;
   let sends = 0;
   let rackPeak = g.rackUsedCount();
 
@@ -160,9 +171,8 @@ export function solveLevel(index, { maxSimSec = 240, dt = 1 / 20, fast = true, s
     if (g.plusOffered && !g.plusUsed && g.canPlusOne() && (g.pendingReturn.length > 0 || g.rackFreeCount() <= 0)) {
       g.plusOne();
     }
-    // Decide ~8 times a second of sim time (or every tick if fast laps)
     if (ticks % 2 === 0) {
-      const send = pickSend(g);
+      const send = picker(g);
       if (send) {
         const r = applySend(g, send);
         if (r.ok) {
@@ -178,9 +188,12 @@ export function solveLevel(index, { maxSimSec = 240, dt = 1 / 20, fast = true, s
     if (g.won) break;
     if (g.stuck) break;
 
-    // If idle too long, force a send (even a reveal) before declaring fail.
+    const leftNow = Object.values(g.remaining).reduce((a, b) => a + b, 0);
+    if (leftNow < startLeft) lastProgress = g.elapsed;
+    if (stallAfter && g.elapsed > stallAfter && (startLeft - leftNow) < startLeft * 0.05) break;
+
     if (g._idle() && g.elapsed - lastSend > 0.6) {
-      const send = pickSend(g);
+      const send = picker(g);
       if (send) {
         const r = applySend(g, send);
         if (r.ok) { sends++; lastSend = g.elapsed; }
@@ -207,6 +220,18 @@ export function solveLevel(index, { maxSimSec = 240, dt = 1 / 20, fast = true, s
     stuck: !!g.stuck,
     reason: g.won ? "win" : g.stuck ? "stuck" : left ? "timeout" : "empty-but-no-win",
   };
+}
+
+/**
+ * Play a level to completion or timeout using a greedy send policy
+ * plus a short wait for laps to resolve.
+ */
+export function solveLevel(index, opts = {}) {
+  const first = playAttempt(index, opts, pickSend, { stallAfter: 30 });
+  if (first.ok) return first;
+  const second = playAttempt(index, opts, pickSendPreferDig, { stallAfter: 0 });
+  if (second.ok) return second;
+  return first.time >= second.time ? first : second;
 }
 
 export { pickSend, legalColumnSends, legalRackSends };

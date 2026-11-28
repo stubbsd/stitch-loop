@@ -396,6 +396,22 @@ export class Game {
     return pts;
   }
 
+  /** Picture lane this track point is sitting next to: one row on the
+   *  left/right rails, one column on the top/bottom. Corners are not a square. */
+  _trackSquareKey(pt) {
+    if (!pt || !pt.straight || !this.picture) return null;
+    const { col, row } = this._mapPointToCell(pt.x, pt.y);
+    if (pt.side === "left" || pt.side === "right") {
+      if (row < 0 || row >= this.picture.h) return null;
+      return pt.side + ":" + row;
+    }
+    if (pt.side === "top" || pt.side === "bottom") {
+      if (col < 0 || col >= this.picture.w) return null;
+      return pt.side + ":" + col;
+    }
+    return null;
+  }
+
   _tryFire(dt) {
     if (this.won) return;
     const interval = 1 / this.firePerSec;
@@ -404,10 +420,30 @@ export class Game {
       b.fireCd = (b.fireCd || 0) - dt;
       const from = (b.prevPos == null) ? b.pos : b.prevPos;
       const samples = this._pathSamples(from, b.pos);
+      // Record the path position of each fire so a later lap (nearly a
+      // full loop later) may use the square again, but a corner or
+      // rounding flicker cannot. Pruning by "currently occupied" was too
+      // eager: entering a corner cleared the last straight square, then
+      // leftover cooldown peeled it inward several more times.
+      if (!b.firedAt || typeof b.firedAt.get !== "function") b.firedAt = new Map();
+      const total = this.path ? this.path.total : 1;
+      const minLeave = Math.max(
+        ((this.layout && this.layout.cell) || 16) * 3,
+        total * 0.1,
+      );
+      const travelled = (fromPos, toPos) => {
+        let d = toPos - fromPos;
+        if (d < 0) d += total;
+        return d;
+      };
       while (b.fireCd <= 0 && b.count > 0) {
         let shot = false;
         for (const pt of samples) {
           if (!pt.straight) continue;
+          const key = this._trackSquareKey(pt);
+          if (key == null) continue;
+          const prev = b.firedAt.get(key);
+          if (prev != null && travelled(prev, b.pos) < minLeave) continue;
           const hit = this._nearestFromSide(pt);
           if (!hit) continue;
           if (hit.color !== b.color) continue;
@@ -418,14 +454,16 @@ export class Game {
           this.remaining[b.color] = Math.max(0, (this.remaining[b.color] || 0) - 1);
           b.count -= 1;
           b.fireCd += interval;
+          b.firedAt.set(key, b.pos);
           const src = this._cellCenter(hit.c, hit.r);
           this.stitches.push({
             color: b.color,
             x0: src.x, y0: src.y, x1: pt.x, y1: pt.y,
             r: hit.r, c: hit.c, t: 0, dur: STITCH_FLY_SEC,
             bobId: b.id,
+            square: key,
           });
-          this.emit("fire", { color: b.color });
+          this.emit("fire", { color: b.color, square: key, r: hit.r, c: hit.c });
           shot = true;
           break;
         }

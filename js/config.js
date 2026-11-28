@@ -1,5 +1,5 @@
 export const TITLE = "Stitch Loop";
-export const APP_VERSION = "v14";
+export const APP_VERSION = "v15";
 export const TRACK_CAP = 5;
 export const RACK_CAP = 5;
 export const LAP_SEC = 7;
